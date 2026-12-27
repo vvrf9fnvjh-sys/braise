@@ -108,7 +108,10 @@ function shell() {
 }
 
 async function start(me) {
-  try { App.catalog = (await api('catalog')).catalog; } catch (e) { return oops(e); }
+  try { App.catalog = (await api('catalog')).catalog; } catch (e) {
+    $('#app').hidden = false; $('#app').innerHTML = '<div class="empty"><p>Mise à jour en cours. Patientez quelques secondes.</p><button class="btn go" onclick="location.reload()">Recharger</button></div>';
+    return;
+  }
   App.shownBalance = null; App.pending = 0; App.lastMsg = -1; App.unread = 0;
   shell(); App.setMe(me);
   poll(); clearInterval(App.pollTimer); App.pollTimer = setInterval(poll, 4000);

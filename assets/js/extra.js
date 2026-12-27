@@ -7,10 +7,10 @@ const RCOL = { commune: '#9aa7bd', peu: '#3ecf6b', rare: '#3f8cff', epique: '#b4
   bleu: '#4b7bff', violet: '#8c52ff', rose: '#e23fd0', rouge: '#ff3d4a', or: '#ffc531' };
 const TIERS = ['', 'Bronze', 'Argent', 'Or', 'Platine', 'Diamant', 'Légende'];
 
-const CLUB = [['duels', 'Duels', 'Poker et blackjack à deux', 'cards', '#1fa463'], ['tirage', 'Grand tirage', '1 000 000 € chaque soir', 'target', '#d7263d'],
+const CLUB = [['grattage', 'Ticket à gratter', 'Jusqu’à 500 fois la mise', 'coin', '#c77b30'], ['duels', 'Duels', 'Poker et blackjack à deux', 'cards', '#1fa463'], ['tirage', 'Grand tirage', '1 000 000 € chaque soir', 'target', '#d7263d'],
   ['caisses', 'Caisses d’armes', 'Couteaux et gants', 'box', '#4059ad'], ['boosters', 'Boosters', '48 créatures à collectionner', 'egg', '#8c52ff'],
   ['coffres', 'Skins de cartes', 'Habillez votre jeu', 'spade', '#0a84a8'], ['prestige', 'Prestige', 'Yachts, îles, couronne', 'crown', '#c8862f'],
-  ['encheres', 'Enchère du jour', 'Un objet unique', 'gem', '#b0246f'], ['argent', 'Argent', 'Envoyer ou demander', 'wallet', '#13805c'],
+  ['encheres', 'Enchère du jour', 'Un objet unique', 'gem', '#b0246f'], ['argent', 'Virements', 'Envoyer ou demander', 'wallet', '#13805c'],
   ['collection', 'Ma collection', 'Tout ce que vous possédez', 'star', '#44464b']];
 const clubGrid = () => `<div class="club">${CLUB.map(([r, t, s, i, c]) => `<a class="ctile" href="#/${r}" style="--c:${c}">${icon(i)}<b>${t}</b><small>${s}</small></a>`).join('')}</div>`;
 
@@ -92,6 +92,27 @@ function playerSearch(el, onPick, current) {
 function every(ms, fn) { clearInterval(App.pageTimer); App.pageTimer = setInterval(() => { if (!document.hidden) fn(); }, ms); }
 
 Object.assign(PAGES, {
+  grattage(page) {
+    const T = [['braise', 'Étincelle', 5, '#c2410c'], ['brasier', 'Brasier', 25, '#7c3aed'], ['volcan', 'Volcan', 100, '#b45309']];
+    page.innerHTML = `${head('Ticket à gratter', 'Grattez les cases : trois montants identiques et vous gagnez ce montant.')}<div class="scratch"></div>
+      <div class="tickets">${T.map(([k, n, p, c]) => `<button class="ctile" data-ticket="${k}" style="--c:${c}">${icon('coin')}<b>${n}</b><small>${money(p)}</small></button>`).join('')}</div>
+      <div class="box"><h3>Chances par ticket</h3><table class="tbl">${[[1, '18'], [2, '10'], [5, '4'], [10, '1,2'], [50, '0,2'], [500, '0,01']].map(([m, p]) => `<tr><td>×${m}</td><td>${p} %</td></tr>`).join('')}</table><p class="hint">Retour moyen : 85 %.</p></div>`;
+    let busy = false;
+    const buttons = () => $$('[data-ticket]', page);
+    page.onclick = async e => {
+      const b = e.target.closest('[data-ticket]'); if (!b || busy) return;
+      busy = true; buttons().forEach(x => x.disabled = true);
+      try {
+        const r = await api('scratch', { type: b.dataset.ticket });
+        App.hold(r.payout); App.setBalance(r.balance); Sound.click(); window.scrollTo({ top: 0, behavior: 'smooth' });
+        scratchCard($('.scratch', page), r, () => {
+          App.release(r.payout); busy = false; buttons().forEach(x => x.disabled = false);
+          if (r.payout) { Sound.win(); burst($('.scratch', page), r.payout > r.bet ? 70 : 20); } else Sound.lose();
+        });
+      } catch (err) { oops(err); busy = false; buttons().forEach(x => x.disabled = false); }
+    };
+  },
+
   club(page) { page.innerHTML = `<h2>Club</h2>${clubGrid()}`; },
 
   argent(page, to) {
@@ -299,6 +320,37 @@ Object.assign(PAGES, {
     load();
   }
 });
+
+/** Carte à gratter : le résultat est déjà fixé par le serveur, on ne fait que le découvrir. */
+function scratchCard(el, r, done) {
+  el.innerHTML = `<div class="card9"><div class="cells">${r.cells.map(v => `<div class="${r.payout && v === r.payout ? 'hit' : ''}">${money(v).replace(/[.,]00(?=\s*€)/, '')}</div>`).join('')}</div><canvas></canvas></div>
+    <p class="hint center">Grattez avec le doigt</p><button class="btn ghost" data-all>Tout gratter</button>`;
+  const box = $('.card9', el), c = $('canvas', el), g = c.getContext('2d');
+  const w = c.width = box.clientWidth, h = c.height = box.clientHeight;
+  const grad = g.createLinearGradient(0, 0, w, h); grad.addColorStop(0, '#d7dbe4'); grad.addColorStop(.5, '#8b93a6'); grad.addColorStop(1, '#c9ced9');
+  g.fillStyle = grad; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-out';
+  let down = false, over = false, last = null, moves = 0;
+  const finish = () => {
+    if (over) return; over = true; c.classList.add('gone');
+    el.querySelector('[data-all]').remove();
+    $('.hint', el).textContent = r.payout ? `Gagné : ${money(r.payout)}` : 'Pas de chance cette fois.';
+    box.classList.add('open'); done();
+  };
+  const scratch = e => {
+    if (!down || over) return;
+    const b = c.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+    g.lineWidth = 44; g.lineCap = 'round'; g.beginPath(); g.moveTo(...(last || [x, y])); g.lineTo(x + .1, y); g.stroke(); last = [x, y];
+    if (++moves % 8) return;
+    Sound.tick();
+    const px = g.getImageData(0, 0, w, h).data; let clear = 0, total = 0;
+    for (let i = 3; i < px.length; i += 4 * 97) { total++; if (!px[i]) clear++; }
+    if (clear / total > .6) finish();
+  };
+  c.onpointerdown = e => { down = true; last = null; c.setPointerCapture(e.pointerId); scratch(e); };
+  c.onpointermove = scratch;
+  c.onpointerup = c.onpointercancel = () => { down = false; };
+  $('[data-all]', el).onclick = finish;
+}
 
 /** Boutons d'ouverture communs aux caisses, coffres et boosters. */
 function openBoxes(page, type, pool, after) {

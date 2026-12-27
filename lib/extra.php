@@ -13,7 +13,18 @@ const DUEL_TTL = 86400;
 function now(): int { return time() + (int)getenv('BRAISE_NOW_OFFSET'); }   // décalage utilisé par les tests
 
 function migrate(): void {
-    if ((int)db()->query('PRAGMA user_version')->fetchColumn() >= 2) return;
+    $v = (int)db()->query('PRAGMA user_version')->fetchColumn();
+    if ($v >= 3) return;
+    if ($v < 2) migrate_club();
+    tx(function () {
+        if ((int)db()->query('PRAGMA user_version')->fetchColumn() >= 3) return;
+        // les comptes déjà créés restent en français ; les nouveaux choisissent
+        db()->exec("ALTER TABLE users ADD COLUMN lang TEXT NOT NULL DEFAULT 'fr';
+        ALTER TABLE users ADD COLUMN last_gift TEXT NOT NULL DEFAULT '';
+        PRAGMA user_version=3;");
+    });
+}
+function migrate_club(): void {
     tx(function () {
         if ((int)db()->query('PRAGMA user_version')->fetchColumn() >= 2) return;
         db()->exec("
@@ -135,6 +146,23 @@ function catalog(): array {
     foreach ($rawP as $k => $v) $prestige[$k] = array_combine(['name','rarity','price','stock','icon'], $v);
 
     return $c = compact('creatures', 'skins', 'chests', 'boosters', 'cases', 'weapons', 'prestige');
+}
+
+/* ---------------- Cadeau de 200 € tous les deux jours, tickets à gratter ---------------- */
+const GIFT = 20000;
+const TICKETS = ['braise' => 500, 'brasier' => 2500, 'volcan' => 10000];
+const SCRATCH_ODDS = [500 => 100, 50 => 2000, 10 => 12000, 5 => 40000, 2 => 100000, 1 => 180000];   // sur un million
+
+function gift_ready(array $u): bool { return $u['last_gift'] === '' || $u['last_gift'] <= date('Y-m-d', strtotime(date('Y-m-d', now()) . ' -2 days')); }
+function scratch_ticket(int $price): array {
+    $x = random_int(1, 1000000); $win = 0;
+    foreach (SCRATCH_ODDS as $mult => $p) { $x -= $p; if ($x <= 0) { $win = $mult; break; } }
+    $cells = $win ? [$win, $win, $win] : [];
+    $pool = [];   // les autres cases : jamais plus de deux fois le même montant
+    foreach (array_keys(SCRATCH_ODDS) as $m) if ($m !== $win) array_push($pool, $m, $m);
+    while (count($cells) < 9) { $k = random_int(0, count($pool) - 1); $cells[] = $pool[$k]; array_splice($pool, $k, 1); }
+    for ($i = 8; $i > 0; $i--) { $j = random_int(0, $i); [$cells[$i], $cells[$j]] = [$cells[$j], $cells[$i]]; }
+    return [$win * $price, array_map(fn($m) => $m * $price / 100, $cells)];
 }
 
 /* ---------------- Outils ---------------- */
@@ -300,6 +328,26 @@ function extra_action(string $action): array {
     $u = me(); $id = (int)$u['id']; $in = body(); $cat = catalog();
     switch ($action) {
     case 'catalog': return ['catalog' => $cat];
+
+    case 'lang':
+        q('UPDATE users SET lang=? WHERE id=?', [str_in('lang') === 'fr' ? 'fr' : 'en', $id]);
+        return [];
+
+    case 'gift':
+        return tx(function () use ($id) {
+            if (!gift_ready(user_row($id))) fail('Cadeau déjà récupéré');
+            q('UPDATE users SET balance=balance+?, last_gift=? WHERE id=?', [GIFT, date('Y-m-d', now()), $id]);
+            return ['me' => me_payload(user_row($id))];
+        });
+
+    case 'scratch':
+        $price = TICKETS[str_in('type')] ?? fail('Article inconnu');
+        return tx(function () use ($id, $price) {
+            debit($id, $price);
+            [$payout, $cells] = scratch_ticket($price);
+            $r = settle($id, 'scratch', $price, $payout);
+            return ['cells' => $cells, 'bet' => $r['bet'], 'payout' => $r['payout'], 'balance' => balance($id)];
+        });
 
     case 'refill':
         return tx(function () use ($id) {

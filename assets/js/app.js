@@ -18,7 +18,7 @@ const App = {
     const b = $('#daily'); if (b) { b.classList.toggle('ready', !d.claimed); $('span', b).textContent = d.streak; }
     const a = $('#meav'); if (a) a.innerHTML = avatar(this.me, 34);
     $$('[data-unread]').forEach(e => { e.textContent = this.unread || ''; e.hidden = !this.unread; });
-    document.title = (this.unread ? `(${this.unread}) ` : '') + 'Braise — casino fictif';
+    document.title = (this.unread ? `(${this.unread}) ` : '') + (LANG === 'en' ? 'Braise, fictional casino' : 'Braise — casino fictif');
   }
 };
 
@@ -46,14 +46,20 @@ function splash() {
     <div class="warn"><h2>Ceci est un jeu fictif</h2>
       <p>Tout l’argent affiché est <b>virtuel</b>. Aucun dépôt, aucun retrait, aucun gain réel. Les euros de ce jeu n’ont aucune valeur.</p>
       <p>Jeu de divertissement réservé aux personnes majeures. Les casinos réels font perdre de l’argent sur la durée.</p></div>
+    ${langPicker()}
     <div class="load"><i></i></div>
     <button class="btn go" disabled>J’ai compris, c’est fictif</button></div>`;
-  const b = $('button', s);
+  bindLang(s);
+  const b = $('.btn.go', s);
   setTimeout(() => b.disabled = false, 1500);
   b.onclick = () => { Sound.click(); s.classList.add('out'); setTimeout(() => s.remove(), 500); };
 }
 
 /* ---------------- Connexion ---------------- */
+const langPicker = () => `<div class="seg lang" data-raw><button type="button" data-lang="en" class="${LANG === 'en' ? 'on' : ''}">English</button><button type="button" data-lang="fr" class="${LANG === 'fr' ? 'on' : ''}">Français</button></div>`;
+function bindLang(root, before) {
+  $$('[data-lang]', root).forEach(b => b.onclick = async () => { if (b.dataset.lang === LANG) return; if (before) await before(b.dataset.lang); setLang(b.dataset.lang); });
+}
 function avatarPicker(sel) {
   return `<div class="picker"><div class="icons">${AVATAR_ICONS.map(i => `<button type="button" data-icon="${i}" class="${i === sel.icon ? 'on' : ''}">${icon(i)}</button>`).join('')}</div>
     <div class="colors">${AVATAR_COLORS.map(c => `<button type="button" data-color="${c}" style="background:${c}" class="${c === sel.color ? 'on' : ''}" aria-label="Couleur"></button>`).join('')}</div></div>`;
@@ -68,21 +74,23 @@ function bindPicker(root, sel, after) {
 function authScreen() {
   clearInterval(App.pollTimer); leaveGame();
   const app = $('#app'); app.hidden = false;
-  let mode = 'login'; const sel = { icon: 'flame', color: '#ff7a1a' };
+  let mode = 'login'; try { mode = sessionStorage.getItem('braise.mode') || 'login'; } catch { /* sans stockage */ } const sel = { icon: 'flame', color: '#ff7a1a' };
   const draw = () => {
     app.innerHTML = `<div class="auth"><div class="logo big">${icon('flame', 'flame')}<span>Braise</span></div><p class="tag">Casino fictif — argent virtuel uniquement</p>
       <form><div class="seg"><button type="button" data-mode="login" class="${mode === 'login' ? 'on' : ''}">Connexion</button><button type="button" data-mode="register" class="${mode === 'register' ? 'on' : ''}">Inscription</button></div>
       <label class="f">Nom d’utilisateur<input name="username" required minlength="3" maxlength="16" autocomplete="username" autocapitalize="none"></label>
       <label class="f">Mot de passe<input name="password" type="password" required minlength="6" maxlength="72" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}"></label>
+      ${mode === 'register' ? `<div class="f">Langue du jeu${langPicker()}</div>` : ''}
       ${mode === 'register' ? `<div class="f">Votre icône (photo possible ensuite dans le profil)${avatarPicker(sel)}</div><p class="hint">Solde de départ offert : 100,00 € fictifs.</p>` : ''}
       <button class="btn go">${mode === 'login' ? 'Se connecter' : 'Créer mon compte'}</button></form>
       ${installed() ? '' : '<button type="button" class="btn ghost install" data-install>Installer sur mon téléphone</button>'}</div>`;
     $('[data-install]', app)?.addEventListener('click', install);
     $$('[data-mode]', app).forEach(b => b.onclick = () => { mode = b.dataset.mode; draw(); });
     const f = $('form', app); bindPicker(f, sel);
+    bindLang(f, () => { try { sessionStorage.setItem('braise.mode', 'register'); } catch { /* sans stockage */ } });
     f.onsubmit = async e => {
       e.preventDefault();
-      try { const r = await api(mode, { username: f.username.value, password: f.password.value, ...sel }); start(r.me); }
+      try { const r = await api(mode, { username: f.username.value, password: f.password.value, lang: LANG, ...sel }); start(r.me); }
       catch (err) { oops(err); }
     };
   };
@@ -108,6 +116,7 @@ function shell() {
 }
 
 async function start(me) {
+  if (me.lang && setLang(me.lang)) return;
   try { App.catalog = (await api('catalog')).catalog; } catch (e) {
     $('#app').hidden = false; $('#app').innerHTML = '<div class="empty"><p>Mise à jour en cours. Patientez quelques secondes.</p><button class="btn go" onclick="location.reload()">Recharger</button></div>';
     return;
@@ -116,6 +125,7 @@ async function start(me) {
   shell(); App.setMe(me);
   poll(); clearInterval(App.pollTimer); App.pollTimer = setInterval(poll, 4000);
   route();
+  App.giftShown = false; if (me.gift) giftPopup();
   if (!me.daily.claimed) toast(`${icon('gift')} Votre bonus du jour vous attend`, 'msg', 5000, () => location.hash = '#/bonus');
 }
 
@@ -129,7 +139,7 @@ function route() {
   leaveGame(); closeModal(); App.pending = 0; App.paintBalance();
   const [, name = '', arg = ''] = location.hash.split('/');
   const view = $('#view'); view.innerHTML = ''; const page = h('<div class="page"></div>'); view.append(page);
-  $$('aside a, nav.bottom a').forEach(a => a.classList.toggle('on', a.dataset.r === (name === 'jeu' ? 'jeux' : ['duels', 'duel', 'tirage', 'caisses', 'coffres', 'boosters', 'prestige', 'encheres', 'argent', 'collection'].includes(name) ? 'club' : name)));
+  $$('aside a, nav.bottom a').forEach(a => a.classList.toggle('on', a.dataset.r === (name === 'jeu' ? 'jeux' : ['duels', 'duel', 'tirage', 'caisses', 'coffres', 'boosters', 'prestige', 'encheres', 'argent', 'collection', 'grattage'].includes(name) ? 'club' : name)));
   (PAGES[name] || PAGES[''])(page, arg);
   App.paintChrome(); window.scrollTo(0, 0);
 }
@@ -145,16 +155,28 @@ async function poll() {
   for (const m of r.new) {
     if (m.from.id === open && !document.hidden) { fromOpen = true; continue; }
     Sound.ping(); navigator.vibrate?.(120);
-    toast(`${avatar(m.from)}<div><b>${esc(m.from.username)}</b><p>${esc(m.body.slice(0, 80))}</p></div>`, 'msg', 6000, () => location.hash = '#/messages/' + m.from.id);
+    toast(`${avatar(m.from)}<div><b>${esc(m.from.username)}</b><p ${m.kind ? '' : 'data-raw'}>${esc(m.body.slice(0, 80))}</p></div>`, 'msg', 6000, () => location.hash = '#/messages/' + m.from.id);
     if (document.hidden && window.Notification?.permission === 'granted') {
       navigator.serviceWorker?.ready.then(reg => reg.showNotification('Message de ' + m.from.username, { body: m.body.slice(0, 120), tag: 'braise-' + m.from.id, icon: 'assets/img/app/icon-192.png', data: './#/messages/' + m.from.id })).catch(() => {});
     }
   }
   if (!App.pending && !App.ctx && typeof r.balance === 'number' && r.balance !== App.serverBalance) App.setBalance(r.balance);
+  if (r.gift && !App.giftShown && !App.ctx && $('#modal').hidden) giftPopup();
   const changed = r.new.length > 0 || r.unread !== App.unread;
   App.lastMsg = r.new.length === 5 ? App.lastMsg : r.last; App.unread = r.unread; App.paintChrome();
   if (changed && location.hash === '#/messages') App.refreshList?.();
   if (open) App.refreshThread?.(fromOpen);
+}
+
+/* ---------------- Cadeau tous les deux jours ---------------- */
+function giftPopup() {
+  App.giftShown = true;
+  const m = modal(`<div class="pcard gift">${icon('gift')}<h3>Cadeau !</h3><p>Un bonus de 200 € vous attend. Il revient tous les deux jours.</p><button class="btn go" data-gift>Récupérer 200,00 €</button></div>`);
+  $('[data-gift]', m).onclick = async e => {
+    e.target.disabled = true;
+    try { const r = await api('gift'); burst(e.target, 70); Sound.win(); closeModal(); App.setMe(r.me); toast('+200,00 € ajoutés à votre solde', 'ok'); }
+    catch (err) { closeModal(); oops(err); }
+  };
 }
 
 /* ---------------- Pages ---------------- */
@@ -204,7 +226,7 @@ function feed(el, mode) {
   const load = async () => {
     try {
       const { rows } = await api('feed', { mode });
-      $('tbody', el).innerHTML = '<tr><th>Jeu</th><th>Joueur</th><th>Mise</th><th>Mult.</th><th>Gain</th></tr>' + (rows.map(r => `<tr><td>${esc(GAME[r.game]?.name || r.game)}</td><td><button class="lnk" data-user="${r.uid}">${esc(r.user)}</button></td><td>${money(r.bet)}</td><td>${fx(r.mult)}</td><td class="${r.payout > r.bet ? 'w' : 'l'}">${r.payout > r.bet ? '+' : ''}${money(r.payout - r.bet)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Aucun pari pour le moment</td></tr>');
+      $('tbody', el).innerHTML = '<tr><th>Jeu</th><th>Joueur</th><th>Mise</th><th>Mult.</th><th>Gain</th></tr>' + (rows.map(r => `<tr><td>${esc(GAME[r.game]?.name || (r.game === 'scratch' ? 'Ticket à gratter' : r.game))}</td><td><button class="lnk" data-user="${r.uid}">${esc(r.user)}</button></td><td>${money(r.bet)}</td><td>${fx(r.mult)}</td><td class="${r.payout > r.bet ? 'w' : 'l'}">${r.payout > r.bet ? '+' : ''}${money(r.payout - r.bet)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Aucun pari pour le moment</td></tr>');
     } catch { /* réessai au prochain cycle */ }
   };
   $$('[data-f]', el).forEach(b => { b.classList.toggle('on', b.dataset.f === mode); b.onclick = () => { mode = b.dataset.f; $$('[data-f]', el).forEach(x => x.classList.toggle('on', x === b)); load(); }; });
@@ -296,7 +318,7 @@ const PAGES = {
     const notif = $('[data-notif]', page);
     if (notif) notif.onclick = async () => { await Notification.requestPermission(); notif.remove(); };
     const search = $('.convs input', page);
-    const item = (u, sub, n) => `<a class="conv ${u.id === +id ? 'on' : ''}" href="#/messages/${u.id}">${avatar(u, 42)}<div><b>${esc(u.username)}</b><small>${esc(sub)}</small></div>${n ? `<em>${n}</em>` : ''}</a>`;
+    const item = (u, sub, n) => `<a class="conv ${u.id === +id ? 'on' : ''}" href="#/messages/${u.id}">${avatar(u, 42)}<div><b data-raw>${esc(u.username)}</b><small>${esc(sub)}</small></div>${n ? `<em>${n}</em>` : ''}</a>`;
     let seq = 0;
     const list = async () => {
       const q = search.value.trim(), mine = ++seq;
@@ -319,7 +341,7 @@ const PAGES = {
         $('.thead', page).innerHTML = `<a href="#/messages" class="ib back" aria-label="Retour">${icon('back')}</a><button class="lnk" data-user="${r.peer.id}">${avatar(r.peer)}<span><b>${esc(r.peer.username)}</b><small>${r.peer.online ? 'En ligne' : 'Hors ligne'}</small></span></button>`;
         if (next === sig) return; sig = next;
         const box = $('.msgs', page);
-        box.innerHTML = r.messages.map((m, i) => `<div class="bubble ${m.mine ? 'mine' : ''} ${m.kind ? 'sys' : ''}">${esc(m.body)}${m.kind === 'request' ? (m.state === 'pending' ? (m.mine ? '<span>En attente</span>' : `<span><button class="btn go" data-ans="${m.ref}" data-yes="1">Envoyer</button><button class="btn" data-ans="${m.ref}">Refuser</button></span>`) : `<span>${m.state === 'paid' ? 'Payée' : 'Refusée'}</span>`) : ''}${m.kind === 'duel' ? `<span><a class="btn" href="#/duel/${m.ref}">Voir le duel</a></span>` : ''}<small>${new Date(m.at * 1000).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${m.mine && i === r.messages.length - 1 ? (m.read ? ' · Lu' : ' · Envoyé') : ''}</small></div>`).join('') || '<p class="empty">Dites bonjour</p>';
+        box.innerHTML = r.messages.map((m, i) => `<div class="bubble ${m.mine ? 'mine' : ''} ${m.kind ? 'sys' : ''}">${m.kind ? esc(m.body) : `<i data-raw>${esc(m.body)}</i>`}${m.kind === 'request' ? (m.state === 'pending' ? (m.mine ? '<span>En attente</span>' : `<span><button class="btn go" data-ans="${m.ref}" data-yes="1">Envoyer</button><button class="btn" data-ans="${m.ref}">Refuser</button></span>`) : `<span>${m.state === 'paid' ? 'Payée' : 'Refusée'}</span>`) : ''}${m.kind === 'duel' ? `<span><a class="btn" href="#/duel/${m.ref}">Voir le duel</a></span>` : ''}<small>${new Date(m.at * 1000).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${m.mine && i === r.messages.length - 1 ? (m.read ? ' · Lu' : ' · Envoyé') : ''}</small></div>`).join('') || '<p class="empty">Dites bonjour</p>';
         box.scrollTop = box.scrollHeight;
       } catch (e) { oops(e); }
     };
@@ -343,6 +365,7 @@ const PAGES = {
       page.innerHTML = `<div class="pcard">${avatar(u, 96)}<h2>${esc(u.username)}</h2>
           <div class="lvl"><b>${l.name}</b><span class="bar"><i style="width:${l.pct}%"></i></span><small>${l.next ? `${money(l.rest)} à miser avant ${l.next}` : 'Niveau maximal'}</small></div></div>
         ${statGrid(u)}
+        <section class="box"><h3>Langue du jeu</h3>${langPicker()}</section>
         <section class="box"><h3>Photo de profil</h3><label class="btn ghost">Choisir une photo<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label></section>
         <section class="box"><h3>Ou une icône</h3>${avatarPicker(sel)}<button class="btn" data-save>Utiliser cette icône</button></section>
         <section class="box"><h3>Mot de passe</h3><form><label class="f">Actuel<input type="password" name="old" required autocomplete="current-password"></label><label class="f">Nouveau<input type="password" name="new" required minlength="6" autocomplete="new-password"></label><button class="btn">Modifier</button></form></section>
@@ -350,7 +373,8 @@ const PAGES = {
         ${installed() ? '' : '<button class="btn links" data-install>Installer sur mon téléphone</button>'}
         <button class="btn ghost" data-out>Se déconnecter</button>`;
       $('[data-install]', page)?.addEventListener('click', install);
-      const box = $$('.box', page)[1]; bindPicker(box, sel);
+      const box = $$('.box', page)[2];
+      bindLang(page, l => api('lang', { lang: l }).catch(() => {})); bindPicker(box, sel);
       const saved = r => { App.setMe(r.me); toast('Profil mis à jour', 'ok'); draw(); };
       $('[type=file]', page).onchange = async e => {
         const f = e.target.files[0]; if (!f) return; const fd = new FormData(); fd.append('photo', f);

@@ -50,7 +50,7 @@ function daily_amount(int $day): int { return 5000; }
 function me_payload(array $u): array {
     return public_user($u) + [
         'balance' => $u['balance'] / 100, 'wagered' => $u['wagered'] / 100, 'won' => $u['won'] / 100, 'bets' => (int)$u['bets_count'],
-        'bestMult' => (float)$u['best_mult'], 'bestWin' => $u['best_win'] / 100, 'created' => (int)$u['created'], 'daily' => daily_info($u), 'skin' => $u['skin'], 'refillIn' => max(0, (int)$u['last_refill'] + 3600 - now()),
+        'bestMult' => (float)$u['best_mult'], 'bestWin' => $u['best_win'] / 100, 'created' => (int)$u['created'], 'daily' => daily_info($u), 'skin' => $u['skin'], 'lang' => $u['lang'], 'gift' => gift_ready($u), 'refillIn' => max(0, (int)$u['last_refill'] + 3600 - now()),
     ];
 }
 function me(): array {
@@ -120,8 +120,8 @@ try {
             $icon = in_array(str_in('icon'), ICONS, true) ? str_in('icon') : 'flame';
             $color = preg_match('/^#[0-9a-f]{6}$/i', str_in('color')) ? str_in('color') : '#ff7a1a';
             try {
-                q('INSERT INTO users(username,pass,balance,avatar_icon,avatar_color,created,last_seen,server_seed,client_seed) VALUES(?,?,?,?,?,?,?,?,?)',
-                  [$name, password_hash($pass, PASSWORD_DEFAULT), START_BALANCE, $icon, $color, time(), time(), bin2hex(random_bytes(32)), bin2hex(random_bytes(8))]);
+                q('INSERT INTO users(username,pass,balance,avatar_icon,avatar_color,created,last_seen,server_seed,client_seed,lang) VALUES(?,?,?,?,?,?,?,?,?,?)',
+                  [$name, password_hash($pass, PASSWORD_DEFAULT), START_BALANCE, $icon, $color, time(), time(), bin2hex(random_bytes(32)), bin2hex(random_bytes(8)), str_in('lang') === 'fr' ? 'fr' : 'en']);
             } catch (PDOException $e) { fail("Ce nom d'utilisateur est déjà pris"); }
             $u = row('SELECT * FROM users WHERE username=?', [$name]);
         } else {
@@ -299,9 +299,9 @@ try {
         $since = (int)(body()['since'] ?? -1);
         $max = (int)(row('SELECT MAX(id) m FROM messages WHERE receiver_id=?', [$u['id']])['m'] ?? 0);
         $new = [];
-        if ($since >= 0) foreach (q('SELECT m.id mid, m.body, u.* FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.receiver_id=? AND m.id>? ORDER BY m.id LIMIT 5', [$u['id'], $since]) as $r)
-            $new[] = ['from' => public_user($r), 'body' => $r['body']];
-        $out = ['unread' => (int)row('SELECT COUNT(*) n FROM messages WHERE receiver_id=? AND read_at IS NULL', [$u['id']])['n'], 'last' => $max, 'new' => $new, 'balance' => balance((int)$u['id'])]; break;
+        if ($since >= 0) foreach (q('SELECT m.id mid, m.body, m.kind, u.* FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.receiver_id=? AND m.id>? ORDER BY m.id LIMIT 5', [$u['id'], $since]) as $r)
+            $new[] = ['from' => public_user($r), 'body' => $r['body'], 'kind' => $r['kind']];
+        $out = ['unread' => (int)row('SELECT COUNT(*) n FROM messages WHERE receiver_id=? AND read_at IS NULL', [$u['id']])['n'], 'last' => $max, 'new' => $new, 'balance' => balance((int)$u['id']), 'gift' => gift_ready(user_row((int)$u['id']))]; break;
 
     default: $out = extra_action($action);
     }

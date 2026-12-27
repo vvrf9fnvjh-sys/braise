@@ -254,3 +254,13 @@ input[type=range]{accent-color:var(--acc);width:100%}
 .kgrid.draw{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.kgrid.draw button{aspect-ratio:1;border-radius:8px;background:var(--bg3);font-weight:800}.kgrid.draw button.on{background:var(--acc);color:#1d0e00}
 .bubble.sys{border:1px solid var(--acc)}.bubble span{display:flex;gap:6px;margin:6px 0}.bubble span .btn{padding:7px 12px;width:auto}
 .refill{border:1px solid var(--acc)}
+
+/* ---------- Langue, cadeau, tickets à gratter ---------- */
+.seg.lang{width:100%;max-width:320px;margin:8px auto}
+.gift>.ic{width:72px;height:72px;color:var(--acc2);animation:flick 1.2s infinite alternate}
+.tickets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.tickets .ctile{align-items:center;border:0;color:var(--txt)}.tickets .ctile:disabled{opacity:.45}
+.scratch:empty{display:none}.scratch{margin-bottom:14px;display:flex;flex-direction:column;gap:10px}
+.card9{position:relative;width:100%;max-width:340px;margin:0 auto;aspect-ratio:1;border-radius:16px;overflow:hidden;background:linear-gradient(160deg,#3a2408,#1b1206);border:3px solid var(--acc2);user-select:none;-webkit-user-select:none}
+.cells{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:6px;padding:8px;height:100%}.cells div{display:grid;place-items:center;text-align:center;background:var(--bg2);border-radius:10px;font-weight:800;font-size:15px}
+.card9.open .cells .hit{background:var(--win);color:#04230f;animation:bump .5s}
+.card9 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;transition:opacity .4s}.card9 canvas.gone{opacity:0;pointer-events:none}

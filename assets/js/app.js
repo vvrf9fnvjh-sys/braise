@@ -134,14 +134,23 @@ function leaveGame() {
   clearInterval(App.pageTimer);
 }
 
+const LISTS = ['', 'jeux', 'favoris', 'recents', 'club', 'collection'];
+const scrolls = {};
+history.scrollRestoration = 'manual';
 function route() {
   if (!App.me || !$('#view')) return;
+  if (LISTS.includes(App.at)) { scrolls[App.at] = window.scrollY; App.from = App.at; }
   leaveGame(); closeModal(); App.pending = 0; App.paintBalance();
   const [, name = '', arg = ''] = location.hash.split('/');
   const view = $('#view'); view.innerHTML = ''; const page = h('<div class="page"></div>'); view.append(page);
   $$('aside a, nav.bottom a').forEach(a => a.classList.toggle('on', a.dataset.r === (name === 'jeu' ? 'jeux' : ['duels', 'duel', 'tirage', 'caisses', 'coffres', 'boosters', 'prestige', 'encheres', 'argent', 'collection', 'grattage'].includes(name) ? 'club' : name)));
+  App.at = name;
   (PAGES[name] || PAGES[''])(page, arg);
-  App.paintChrome(); window.scrollTo(0, 0);
+  App.paintChrome();
+  const y = LISTS.includes(name) ? scrolls[name] || 0 : 0;
+  window.scrollTo(0, y);
+  // la liste des paris arrive après coup : on recale une fois qu'elle est là
+  if (window.scrollY < y - 2) { const at = window.scrollY; setTimeout(() => { if (App.at === name && Math.abs(window.scrollY - at) < 2) window.scrollTo(0, y); }, 500); }
 }
 addEventListener('hashchange', route);
 addEventListener('braise:logout', () => { if (App.me) { App.me = null; authScreen(); toast('Session expirée, reconnectez-vous', 'err'); } });
@@ -223,13 +232,14 @@ function lobby(page, onlyGames) {
     <label class="search">${icon('search')}<input placeholder="Rechercher un jeu" type="search"></label>
     <div class="tabs">${cats.map(([k, t], i) => `<button data-cat="${k}" class="${i ? '' : 'on'}">${t}</button>`).join('')}</div>
     <div class="games"></div>${onlyGames ? '' : '<h3>Le club</h3>' + clubGrid() + '<section class="feed"></section>'}`;
-  let cat = '';
+  let cat = App.cat || '';
   const paint = () => {
     const q = $('input', page).value.toLowerCase();
     $('.games', page).innerHTML = GAMES.filter(g => (!cat || g.cat === cat) && g.name.toLowerCase().includes(q)).map(card).join('') || '<p class="empty">Aucun jeu trouvé</p>';
   };
   $('input', page).oninput = paint;
-  $$('[data-cat]', page).forEach(b => b.onclick = () => { cat = b.dataset.cat; $$('[data-cat]', page).forEach(x => x.classList.toggle('on', x === b)); paint(); });
+  $$('[data-cat]', page).forEach(b => b.onclick = () => { cat = App.cat = b.dataset.cat; $$('[data-cat]', page).forEach(x => x.classList.toggle('on', x === b)); paint(); });
+  $$('[data-cat]', page).forEach(x => x.classList.toggle('on', x.dataset.cat === cat));
   bindFav(page); paint(); bindRefill(page);
   if (!onlyGames) feed($('.feed', page), 'all');
 }
@@ -272,7 +282,7 @@ const PAGES = {
   jeu(page, id) {
     const g = GAME[id]; if (!g) { location.hash = '#/'; return; }
     store.set('recent', [id, ...store.get('recent').filter(x => x !== id)].slice(0, 12));
-    page.innerHTML = `<div class="ghead"><a href="#/jeux" class="ib" aria-label="Retour">${icon('back')}</a><h2>${g.name}</h2><button class="fav ${store.get('fav').includes(id) ? 'on' : ''}" data-fav="${id}" aria-label="Favori">${icon('star')}</button></div>
+    page.innerHTML = `<div class="ghead"><a href="#/${App.from ?? 'jeux'}" class="ib" aria-label="Retour">${icon('back')}</a><h2>${g.name}</h2><button class="fav ${store.get('fav').includes(id) ? 'on' : ''}" data-fav="${id}" aria-label="Favori">${icon('star')}</button></div>
       <div class="game g-${id}"><div class="panel"></div><div class="board"><div class="hist"></div><div class="stage"></div><div class="foot">Retour au joueur ${id === 'roulette' ? '97,3' : ['scarab', 'grimoire', 'samurai'].includes(id) ? '96' : '99'} % · <a href="#/equite">Équité vérifiable</a></div></div></div>`;
     bindFav(page);
     App.ctx = makeContext(g, page);

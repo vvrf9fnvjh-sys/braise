@@ -256,6 +256,8 @@ input[type=range]{accent-color:var(--acc);width:100%}
 .refill{border:1px solid var(--acc)}
 
 /* ---------- Images ---------- */
+.art2d{width:100%;max-width:120px;aspect-ratio:1;border-radius:9px;object-fit:cover}
+.xstrip .art2d{max-width:80px}.xstrip .thing{height:156px}
 .gc .art:has(img):before{display:none}.gc .art{align-content:start}.gc .art img{position:absolute;top:0;left:0;width:100%;height:auto;aspect-ratio:1;-webkit-mask-image:linear-gradient(#000 72%,#0000);mask-image:linear-gradient(#000 72%,#0000)}
 .pic{width:100%;max-width:96px;aspect-ratio:1;border-radius:12px;object-fit:cover;align-self:center}
 .hero-pic{max-width:150px}.ghead+.hint+.opening+.box .hero-pic{max-width:170px}

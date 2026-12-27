@@ -75,7 +75,7 @@ const EN = {
 'Pixel': 'Pixel', 'Grille': 'Grid', 'Circuit': 'Circuit', 'Arcade ': 'Arcade', 'Synthé': 'Synth', 'Hologramme': 'Hologram', 'Minuit 86': 'Midnight 86', 'Surtension': 'Power Surge', 'Laser': 'Laser', 'Néon Absolu': 'Absolute Neon', 'Papillon Électrique': 'Electric Butterfly', 'Cyberpoing': 'Cyberfist',
 'Écume': 'Sea Foam', 'Corail': 'Coral', 'Marée Noire': 'Black Tide', 'Lagon': 'Lagoon', 'Méduse': 'Jellyfish', 'Perle': 'Pearl', 'Encre': 'Ink', 'Kraken': 'Kraken', 'Bioluminescence': 'Bioluminescence', 'Léviathan': 'Leviathan', 'Croc des Profondeurs': 'Fang of the Deep', 'Scaphandrier': 'Deep Diver',
 'Velours': 'Velvet', 'Marbre': 'Marble', 'Héraldique': 'Heraldic', 'Couronne': 'Crown', 'Baroque': 'Baroque', 'Saphir': 'Sapphire', 'Dorure Impériale': 'Imperial Gilding', 'Rubis': 'Ruby', 'Dragon d’Or': 'Golden Dragon', 'Sabre du Roi': 'King’s Sabre', 'Gantelets Impériaux': 'Imperial Gauntlets',
-'Pistolet': 'Pistol', 'Smg': 'SMG', 'Fusil': 'Rifle', 'Sniper': 'Sniper', 'Couteau': 'Knife', 'Gants': 'Gloves',
+'Pistolet': 'Pistol', 'Blaster': 'Blaster', 'Fusil': 'Rifle', 'Sniper': 'Sniper', 'Couteau': 'Knife', 'Gants': 'Gloves',
 'Trèfle porte-bonheur': 'Lucky clover', 'Bolide de sport': 'Sports car', 'Montre en or': 'Gold watch', 'Villa avec piscine': 'Villa with pool', 'Yacht': 'Yacht', 'Jet privé': 'Private jet', 'Château': 'Castle', 'Île privée': 'Private island', 'Station spatiale': 'Space station', 'Couronne suprême': 'Supreme crown',
 // tickets et cadeau
 'Grattez les cases : trois montants identiques et vous gagnez ce montant.': 'Scratch the boxes: three identical amounts and you win that amount.', 'Étincelle ': 'Spark', 'Brasier': 'Blaze', 'Volcan': 'Volcano', 'Tout gratter': 'Scratch all', 'Grattez avec le doigt': 'Scratch with your finger', 'Pas de chance cette fois.': 'No luck this time.', 'Chances par ticket': 'Odds per card', 'Retour moyen : 85 %.': 'Average return: 85%.',
@@ -108,7 +108,7 @@ const RULES = [
   [/^Une grille gratuite par jour et par joueur\. Tirage à 20 h \(heure de Paris\)$/, () => 'One free ticket per player per day. Draw at 8 pm (Paris time)'], [/^(\d+) grilles? en jeu$/, m => `${m[1]} ticket(s) in play`], [/^clôture dans (.+)$/, m => `closes in ${m[1]}`],
   [/^Tirage du (.+)$/, m => `Draw of ${m[1]}`], [/^Aucun gagnant parmi (\d+) grilles?\.$/, m => `No winner among ${m[1]} ticket(s).`], [/^(\d) numéros$/, m => `${m[1]} numbers`],
   [/^Ouvrir pour (.+)$/, m => `Open for ${m[1]}`], [/^Vendre (.+)$/, m => `Sell ${m[1]}`], [/^Vendu (.+)$/, m => `Sold for ${m[1]}`], [/^(\d+) sur (\d+) restants?$/, m => `${m[1]} of ${m[2]} left`], [/^Fin dans (.+)$/, m => `Ends in ${m[1]}`], [/^Enchère minimale : (.+)$/, m => `Minimum bid: ${m[1]}`], [/^Prochaine recharge dans (\d+) min$/, m => `Next refill in ${m[1]} min`],
-  [/^(Pistolet|Smg|Fusil|Sniper|Couteau|Gants) (.+)$/, m => `${EN[m[1]]} ${EN[m[2]] || EN[m[2] + ' '] || m[2]}`],
+  [/^(Pistolet|Blaster|Fusil|Sniper|Couteau|Gants) (.+)$/, m => `${EN[m[1]]} ${EN[m[2]] || EN[m[2] + ' '] || m[2]}`],
   [/^(\S+) (d[eu].+)$/, m => ITEMS[m[1]] && OF[m[2]] ? `${ITEMS[m[1]]} ${OF[m[2]]}` : null],
   [/^Acheter (.+)$/, m => `Buy for ${m[1]}`], [/^Gagné : (.+)$/, m => `You won ${m[1]}`], [/^Ticket (.+)$/, m => `${EN[m[1]] || EN[m[1] + ' '] || m[1]} card`],
 ];

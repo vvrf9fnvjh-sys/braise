@@ -23,42 +23,21 @@ function syncBalance(v) { if (typeof v === 'number') App.setBalance(v); }
 
 /* ---------- Dessins ---------- */
 const pic = (name, cls = '') => `<img class="pic ${cls}" src="assets/img/items/${name}.webp" alt="" loading="lazy">`;
-function creatureSVG(seed, rarity) {
-  const r = n => (Math.imul(seed + n * 101, 2654435761) >>> 8) % 1000 / 1000;
-  const hue = Math.floor(r(1) * 360), body = `hsl(${hue} 70% 58%)`, dark = `hsl(${hue} 60% 34%)`, soft = `hsl(${(hue + 40) % 360} 85% 82%)`;
-  const shape = ['M50 24c22 0 32 20 32 38s-12 28-32 28-32-10-32-28 10-38 32-38z', 'M20 88c-6-34 6-66 30-66s36 32 30 66c-10 6-50 6-60 0z',
-    'M50 30c28 0 40 14 40 30s-14 28-40 28-40-12-40-28 12-30 40-30z', 'M50 18l30 34c6 22-6 38-30 38s-36-16-30-38z'][Math.floor(r(2) * 4)];
-  const ears = ['<path d="M28 36L18 8l24 20zM72 36L82 8 58 28z"/>', '<circle cx="27" cy="28" r="13"/><circle cx="73" cy="28" r="13"/>',
-    '<path d="M36 30C20 24 16 10 20 4c4 12 14 14 24 18zM64 30c16-6 20-20 16-26-4 12-14 14-24 18z"/>', '<path d="M50 30L42 4l8 8 8-8z"/>'][Math.floor(r(3) * 4)];
-  const eyes = r(4) < .2 ? '<circle cx="50" cy="52" r="11" fill="#fff"/><circle cx="51" cy="54" r="6" fill="#141821"/>'
-    : '<circle cx="38" cy="54" r="8" fill="#fff"/><circle cx="62" cy="54" r="8" fill="#fff"/><circle cx="39" cy="55" r="4.500" fill="#141821"/><circle cx="61" cy="55" r="4.500" fill="#141821"/>';
-  const extra = ['legendaire', 'mythique'].includes(rarity) ? `<ellipse cx="50" cy="8" rx="17" ry="5" fill="none" stroke="#ffd45c" stroke-width="3"/>` : '';
-  const wings = ['epique', 'legendaire', 'mythique'].includes(rarity) ? `<path d="M22 58C2 44 2 30 6 24c4 14 14 14 22 20zM78 58c20-14 20-28 16-34-4 14-14 14-22 20z" fill="${soft}"/>` : '';
-  return `<svg viewBox="0 0 100 100" aria-hidden="true">${wings}<g fill="${dark}">${ears}</g><path d="${shape}" fill="${body}"/><ellipse cx="50" cy="73" rx="17" ry="12" fill="${soft}"/>${eyes}<path d="M42 68q8 ${r(5) < .5 ? 8 : -3} 16 0" fill="none" stroke="#141821" stroke-width="2.500" stroke-linecap="round"/>${extra}</svg>`;
-}
-const WPATH = {
-  pistolet: 'M8 10h42v8H38l-3 4h-7l-4 14H12l5-18H8z', smg: 'M4 12h50v7h-6v3h-8v12h-7V22h-6l-4 12h-9l4-13H4z',
-  fusil: 'M2 16l14-4h28l3-4h4v4h11v5H44l-3 4h-4l6 14-8 2-7-16h-6l-2 9h-7l1-10-12 8H2z', sniper: 'M1 20l15-5h6v-5h18v5h4v2h19v3H42l-4 4h-5l2 8h-6l-3-8h-6l-4 9h-8l3-9-10 5z',
-  couteau: 'M4 24C18 8 42 6 60 8 48 20 34 26 24 26l-2 4-4-1-8 8-6-5 6-8z', gants: 'M18 38V24l-7-9 4-4 7 6V7h5v12h2V4h5v15h2V6h5v14h2v-9h5v17l-6 10z'
-};
-let gid = 0;
-function weaponSVG(w) {
-  const g = 'wg' + (++gid);
-  return `<svg class="wpn" viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${w.c1}"/><stop offset=".55" stop-color="${w.c2}"/><stop offset="1" stop-color="${w.c1}"/></linearGradient></defs><path d="${WPATH[w.type]}" fill="url(#${g})" stroke="#fff5" stroke-width=".7" stroke-linejoin="round"/></svg>`;
-}
+const art2d = (dir, name) => `<img class="art2d" src="assets/img/${dir}/${name}.webp" alt="" decoding="async">`;
+const typeName = t => t === 'smg' ? 'Blaster' : t[0].toUpperCase() + t.slice(1);
 const prestigeArt = (p, key) => key ? pic(key) : `<span class="pico" style="--r:${RCOL[p.rarity]}">${icon(p.icon)}</span>`;
 
 /** Vignette d'un objet : {kind, ref, value, n} */
 function thing(it, extra = '') {
   const c = App.catalog; let d, art, r;
-  if (it.kind === 'creature') { d = c.creatures[it.ref]; if (d) art = creatureSVG(d.seed, d.rarity); }
-  else if (it.kind === 'weapon') { d = c.weapons[it.ref]; if (d) art = weaponSVG(d); }
+  if (it.kind === 'creature') { d = c.creatures[it.ref]; if (d) art = art2d('creatures', it.ref); }
+  else if (it.kind === 'weapon') { d = c.weapons[it.ref]; if (d) art = art2d('weapons', it.ref.replaceAll('.', '-')); }
   else if (it.kind === 'skin') { d = c.skins[it.ref]; if (d) art = `<div class="two">${cardHTML(0, 'mini', 0, it.ref)}${cardHTML(null, 'mini', 0, it.ref)}</div>`; }
   else if (it.kind === 'prestige') { d = c.prestige[it.ref]; if (d) art = prestigeArt(d, it.ref); }
   else if (it.kind === 'relic') { d = { name: it.ref, rarity: 'mythique' }; art = prestigeArt({ rarity: 'mythique', icon: 'gem' }); }
   if (!d) return '';
   r = d.rarity;
-  const name = d.type ? `${d.type[0].toUpperCase() + d.type.slice(1)} ${d.name}` : d.name;
+  const name = d.type ? `${typeName(d.type)} ${d.name}` : d.name;
   return `<div class="thing" style="--r:${RCOL[r]}">${it.n > 1 ? `<i class="qty">×${it.n}</i>` : ''}${art}<b>${esc(name)}</b>${rtag(r)}${extra}</div>`;
 }
 

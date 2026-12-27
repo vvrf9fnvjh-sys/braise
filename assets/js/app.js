@@ -179,6 +179,18 @@ function giftPopup() {
   };
 }
 
+/* ---------------- Photo remise à l'endroit ---------------- */
+// Le navigateur applique l'orientation du téléphone ; on recadre en carré avant l'envoi.
+async function upright(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const side = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement('canvas'); c.width = c.height = 512;
+    c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 512, 512);
+    return await new Promise(done => c.toBlob(b => done(b || file), 'image/jpeg', .9));
+  } catch { return file; } finally { URL.revokeObjectURL(url); }
+}
+
 /* ---------------- Pages ---------------- */
 function refillBox() {
   if (App.me.balance >= 0.1) return '';
@@ -366,7 +378,7 @@ const PAGES = {
           <div class="lvl"><b>${l.name}</b><span class="bar"><i style="width:${l.pct}%"></i></span><small>${l.next ? `${money(l.rest)} à miser avant ${l.next}` : 'Niveau maximal'}</small></div></div>
         ${statGrid(u)}
         <section class="box"><h3>Langue du jeu</h3>${langPicker()}</section>
-        <section class="box"><h3>Photo de profil</h3><label class="btn ghost">Choisir une photo<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label></section>
+        <section class="box"><h3>Photo de profil</h3><label class="btn ghost">Choisir une photo<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label>${u.photo ? '<button class="btn" data-rotate>Tourner la photo</button>' : ''}</section>
         <section class="box"><h3>Ou une icône</h3>${avatarPicker(sel)}<button class="btn" data-save>Utiliser cette icône</button></section>
         <section class="box"><h3>Mot de passe</h3><form><label class="f">Actuel<input type="password" name="old" required autocomplete="current-password"></label><label class="f">Nouveau<input type="password" name="new" required minlength="6" autocomplete="new-password"></label><button class="btn">Modifier</button></form></section>
         <div class="row links"><a class="btn ghost" href="#/bonus">Bonus</a><a class="btn ghost" href="#/stats">Mes paris</a><a class="btn ghost" href="#/equite">Équité</a><a class="btn ghost" href="#/infos">Jeu fictif</a></div>
@@ -377,9 +389,11 @@ const PAGES = {
       bindLang(page, l => api('lang', { lang: l }).catch(() => {})); bindPicker(box, sel);
       const saved = r => { App.setMe(r.me); toast('Profil mis à jour', 'ok'); draw(); };
       $('[type=file]', page).onchange = async e => {
-        const f = e.target.files[0]; if (!f) return; const fd = new FormData(); fd.append('photo', f);
+        const f = e.target.files[0]; if (!f) return; const fd = new FormData(); fd.append('photo', await upright(f), 'photo.jpg');
         try { saved(await api('avatar', fd)); } catch (err) { oops(err); }
       };
+      const turn = $('[data-rotate]', page);
+      if (turn) turn.onclick = async () => { turn.disabled = true; try { saved(await api('avatar', { rotate: true })); } catch (err) { oops(err); turn.disabled = false; } };
       $('[data-save]', page).onclick = async () => { try { saved(await api('avatar', sel)); } catch (err) { oops(err); } };
       $('form', page).onsubmit = async e => { e.preventDefault(); const f = e.target; try { await api('password', { old: f.old.value, new: f.elements.new.value }); f.reset(); toast('Mot de passe modifié', 'ok'); } catch (err) { oops(err); } };
       $('[data-out]', page).onclick = async () => { await api('logout').catch(() => {}); App.me = null; location.hash = ''; authScreen(); };

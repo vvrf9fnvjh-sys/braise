@@ -225,11 +225,21 @@ try {
             if ($info[0] * $info[1] > 24_000_000) fail('Image trop grande');
             $src = @imagecreatefromstring(file_get_contents($f['tmp_name']));
             if (!$src) fail('Image illisible');
+            // les téléphones notent l'orientation à part : on l'applique avant de l'effacer
+            if ($info[2] === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+                $angle = [3 => 180, 6 => -90, 8 => 90][(int)(@exif_read_data($f['tmp_name'])['Orientation'] ?? 1)] ?? 0;
+                if ($angle) $src = imagerotate($src, $angle, 0);
+            }
             // ré-encodage complet : supprime les métadonnées et tout contenu caché
             $side = min(imagesx($src), imagesy($src)); $dst = imagecreatetruecolor(256, 256);
             imagecopyresampled($dst, $src, 0, 0, intdiv(imagesx($src) - $side, 2), intdiv(imagesy($src) - $side, 2), 256, 256, $side, $side);
             $name = bin2hex(random_bytes(12)) . '.jpg';
             if (!imagejpeg($dst, __DIR__ . '/uploads/' . $name, 85)) fail("Impossible d'enregistrer la photo", 500);
+            q('UPDATE users SET avatar_file=? WHERE id=?', [$name, $u['id']]);
+        } elseif (!empty(body()['rotate'])) {
+            if (!$old || !preg_match('/^[a-f0-9]+\.jpg$/', $old) || !($src = @imagecreatefromjpeg(__DIR__ . '/uploads/' . $old))) fail('Image illisible');
+            $name = bin2hex(random_bytes(12)) . '.jpg';
+            if (!imagejpeg(imagerotate($src, -90, 0), __DIR__ . '/uploads/' . $name, 90)) fail("Impossible d'enregistrer la photo", 500);
             q('UPDATE users SET avatar_file=? WHERE id=?', [$name, $u['id']]);
         } else {
             if (!in_array(str_in('icon'), ICONS, true) || !preg_match('/^#[0-9a-f]{6}$/i', str_in('color'))) fail('Icône invalide');

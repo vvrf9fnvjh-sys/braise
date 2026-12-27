@@ -171,7 +171,7 @@ async function poll() {
 /* ---------------- Cadeau tous les deux jours ---------------- */
 function giftPopup() {
   App.giftShown = true;
-  const m = modal(`<div class="pcard gift">${icon('gift')}<h3>Cadeau !</h3><p>Un bonus de 200 € vous attend. Il revient tous les deux jours.</p><button class="btn go" data-gift>Récupérer 200,00 €</button></div>`);
+  const m = modal(`<div class="pcard gift"><img class="pic" src="assets/img/items/gift.webp" alt=""><h3>Cadeau !</h3><p>Un bonus de 200 € vous attend. Il revient tous les deux jours.</p><button class="btn go" data-gift>Récupérer 200,00 €</button></div>`);
   $('[data-gift]', m).onclick = async e => {
     e.target.disabled = true;
     try { const r = await api('gift'); burst(e.target, 70); Sound.win(); closeModal(); App.setMe(r.me); toast('+200,00 € ajoutés à votre solde', 'ok'); }

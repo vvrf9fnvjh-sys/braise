@@ -255,6 +255,13 @@ input[type=range]{accent-color:var(--acc);width:100%}
 .bubble.sys{border:1px solid var(--acc)}.bubble span{display:flex;gap:6px;margin:6px 0}.bubble span .btn{padding:7px 12px;width:auto}
 .refill{border:1px solid var(--acc)}
 
+/* ---------- Images ---------- */
+.gc .art:has(img):before{display:none}.gc .art{align-content:start}.gc .art img{position:absolute;top:0;left:0;width:100%;height:auto;aspect-ratio:1;-webkit-mask-image:linear-gradient(#000 72%,#0000);mask-image:linear-gradient(#000 72%,#0000)}
+.pic{width:100%;max-width:96px;aspect-ratio:1;border-radius:12px;object-fit:cover;align-self:center}
+.hero-pic{max-width:150px}.ghead+.hint+.opening+.box .hero-pic{max-width:170px}
+.ctile img{width:64px;height:64px;border-radius:12px;box-shadow:0 4px 10px #0007;margin-bottom:4px}
+.gift .pic{max-width:140px;margin:0 auto}.tickets .pic{max-width:72px}
+
 /* ---------- Langue, cadeau, tickets à gratter ---------- */
 .seg.lang{width:100%;max-width:320px;margin:8px auto}
 .gift>.ic{width:72px;height:72px;color:var(--acc2);animation:flick 1.2s infinite alternate}

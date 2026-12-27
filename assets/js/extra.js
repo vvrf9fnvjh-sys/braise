@@ -7,12 +7,12 @@ const RCOL = { commune: '#9aa7bd', peu: '#3ecf6b', rare: '#3f8cff', epique: '#b4
   bleu: '#4b7bff', violet: '#8c52ff', rose: '#e23fd0', rouge: '#ff3d4a', or: '#ffc531' };
 const TIERS = ['', 'Bronze', 'Argent', 'Or', 'Platine', 'Diamant', 'Légende'];
 
-const CLUB = [['grattage', 'Ticket à gratter', 'Jusqu’à 500 fois la mise', 'coin', '#c77b30'], ['duels', 'Duels', 'Poker et blackjack à deux', 'cards', '#1fa463'], ['tirage', 'Grand tirage', '1 000 000 € chaque soir', 'target', '#d7263d'],
-  ['caisses', 'Caisses d’armes', 'Couteaux et gants', 'box', '#4059ad'], ['boosters', 'Boosters', '48 créatures à collectionner', 'egg', '#8c52ff'],
-  ['coffres', 'Skins de cartes', 'Habillez votre jeu', 'spade', '#0a84a8'], ['prestige', 'Prestige', 'Yachts, îles, couronne', 'crown', '#c8862f'],
-  ['encheres', 'Enchère du jour', 'Un objet unique', 'gem', '#b0246f'], ['argent', 'Virements', 'Envoyer ou demander', 'wallet', '#13805c'],
-  ['collection', 'Ma collection', 'Tout ce que vous possédez', 'star', '#44464b']];
-const clubGrid = () => `<div class="club">${CLUB.map(([r, t, s, i, c]) => `<a class="ctile" href="#/${r}" style="--c:${c}">${icon(i)}<b>${t}</b><small>${s}</small></a>`).join('')}</div>`;
+const CLUB = [['grattage', 'Ticket à gratter', 'Jusqu’à 500 fois la mise', 'ticket', '#c77b30'], ['duels', 'Duels', 'Poker et blackjack à deux', 'games/blackjack', '#1fa463'],
+  ['tirage', 'Grand tirage', '1 000 000 € chaque soir', 'games/keno', '#d7263d'], ['caisses', 'Caisses d’armes', 'Couteaux et gants', 'crate', '#4059ad'],
+  ['boosters', 'Boosters', '48 créatures à collectionner', 'booster', '#8c52ff'], ['coffres', 'Skins de cartes', 'Habillez votre jeu', 'chest-or', '#0a84a8'],
+  ['prestige', 'Prestige', 'Yachts, îles, couronne', 'couronne', '#c8862f'], ['encheres', 'Enchère du jour', 'Un objet unique', 'chateau', '#b0246f'],
+  ['argent', 'Virements', 'Envoyer ou demander', 'games/flip', '#13805c'], ['collection', 'Ma collection', 'Tout ce que vous possédez', 'chest-bois', '#44464b']];
+const clubGrid = () => `<div class="club">${CLUB.map(([r, t, s, i, c]) => `<a class="ctile" href="#/${r}" style="--c:${c}"><img src="assets/img/${i.includes('/') ? i : 'items/' + i}.webp" alt="" loading="lazy"><b>${t}</b><small>${s}</small></a>`).join('')}</div>`;
 
 const dur = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${Math.max(0, s)} s`;
 const rtag = r => `<em class="rtag" style="--r:${RCOL[r]}">${RAR[r]}</em>`;
@@ -22,6 +22,7 @@ const head = (t, sub = '') => `<div class="ghead"><a href="#/club" class="ib" ar
 function syncBalance(v) { if (typeof v === 'number') App.setBalance(v); }
 
 /* ---------- Dessins ---------- */
+const pic = (name, cls = '') => `<img class="pic ${cls}" src="assets/img/items/${name}.webp" alt="" loading="lazy">`;
 function creatureSVG(seed, rarity) {
   const r = n => (Math.imul(seed + n * 101, 2654435761) >>> 8) % 1000 / 1000;
   const hue = Math.floor(r(1) * 360), body = `hsl(${hue} 70% 58%)`, dark = `hsl(${hue} 60% 34%)`, soft = `hsl(${(hue + 40) % 360} 85% 82%)`;
@@ -45,7 +46,7 @@ function weaponSVG(w) {
   const g = 'wg' + (++gid);
   return `<svg class="wpn" viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${w.c1}"/><stop offset=".55" stop-color="${w.c2}"/><stop offset="1" stop-color="${w.c1}"/></linearGradient></defs><path d="${WPATH[w.type]}" fill="url(#${g})" stroke="#fff5" stroke-width=".7" stroke-linejoin="round"/></svg>`;
 }
-const prestigeArt = p => `<span class="pico" style="--r:${RCOL[p.rarity]}">${icon(p.icon)}</span>`;
+const prestigeArt = (p, key) => key ? pic(key) : `<span class="pico" style="--r:${RCOL[p.rarity]}">${icon(p.icon)}</span>`;
 
 /** Vignette d'un objet : {kind, ref, value, n} */
 function thing(it, extra = '') {
@@ -53,7 +54,7 @@ function thing(it, extra = '') {
   if (it.kind === 'creature') { d = c.creatures[it.ref]; if (d) art = creatureSVG(d.seed, d.rarity); }
   else if (it.kind === 'weapon') { d = c.weapons[it.ref]; if (d) art = weaponSVG(d); }
   else if (it.kind === 'skin') { d = c.skins[it.ref]; if (d) art = `<div class="two">${cardHTML(0, 'mini', 0, it.ref)}${cardHTML(null, 'mini', 0, it.ref)}</div>`; }
-  else if (it.kind === 'prestige') { d = c.prestige[it.ref]; if (d) art = prestigeArt(d); }
+  else if (it.kind === 'prestige') { d = c.prestige[it.ref]; if (d) art = prestigeArt(d, it.ref); }
   else if (it.kind === 'relic') { d = { name: it.ref, rarity: 'mythique' }; art = prestigeArt({ rarity: 'mythique', icon: 'gem' }); }
   if (!d) return '';
   r = d.rarity;
@@ -95,7 +96,7 @@ Object.assign(PAGES, {
   grattage(page) {
     const T = [['braise', 'Étincelle', 5, '#c2410c'], ['brasier', 'Brasier', 25, '#7c3aed'], ['volcan', 'Volcan', 100, '#b45309']];
     page.innerHTML = `${head('Ticket à gratter', 'Grattez les cases : trois montants identiques et vous gagnez ce montant.')}<div class="scratch"></div>
-      <div class="tickets">${T.map(([k, n, p, c]) => `<button class="ctile" data-ticket="${k}" style="--c:${c}">${icon('coin')}<b>${n}</b><small>${money(p)}</small></button>`).join('')}</div>
+      <div class="tickets">${T.map(([k, n, p, c]) => `<button class="ctile" data-ticket="${k}" style="--c:${c}">${pic('ticket')}<b>${n}</b><small>${money(p)}</small></button>`).join('')}</div>
       <div class="box"><h3>Chances par ticket</h3><table class="tbl">${[[1, '18'], [2, '10'], [5, '4'], [10, '1,2'], [50, '0,2'], [500, '0,01']].map(([m, p]) => `<tr><td>×${m}</td><td>${p} %</td></tr>`).join('')}</table><p class="hint">Retour moyen : 85 %.</p></div>`;
     let busy = false;
     const buttons = () => $$('[data-ticket]', page);
@@ -221,7 +222,7 @@ Object.assign(PAGES, {
   caisses(page) {
     const c = App.catalog;
     page.innerHTML = `${head('Caisses d’armes', 'Objets de collection, sans valeur réelle. Vous pouvez les garder ou les revendre contre des euros fictifs.')}<div class="opening"></div>
-      ${Object.entries(c.cases).map(([k, box]) => `<div class="box"><h3>${box.name} · ${money(box.price / 100)}</h3>${oddsLine(box.odds)}
+      ${Object.entries(c.cases).map(([k, box]) => `<div class="box">${pic('crate', 'hero-pic')}<h3>${box.name} · ${money(box.price / 100)}</h3>${oddsLine(box.odds)}
         <div class="peek">${box.items.map(ref => thing({ kind: 'weapon', ref })).join('')}</div><button class="btn go" data-open="${k}">Ouvrir pour ${money(box.price / 100)}</button></div>`).join('')}`;
     openBoxes(page, 'case', k => c.cases[k].items.map(ref => ({ kind: 'weapon', ref })));
   },
@@ -229,7 +230,7 @@ Object.assign(PAGES, {
   coffres(page) {
     const c = App.catalog;
     page.innerHTML = `${head('Skins de cartes', 'Le skin équipé habille vos cartes au blackjack, au poker, au Hi-Lo et dans les duels. Vos adversaires le voient.')}<div class="opening"></div>
-      ${Object.entries(c.chests).map(([k, box]) => `<div class="box"><h3>${box.name} · ${money(box.price / 100)}</h3>${oddsLine(box.odds)}<button class="btn go" data-open="${k}">Ouvrir pour ${money(box.price / 100)}</button></div>`).join('')}
+      ${Object.entries(c.chests).map(([k, box]) => `<div class="box">${pic('chest-' + k, 'hero-pic')}<h3>${box.name} · ${money(box.price / 100)}</h3>${oddsLine(box.odds)}<button class="btn go" data-open="${k}">Ouvrir pour ${money(box.price / 100)}</button></div>`).join('')}
       <h3>Mes skins</h3><div class="inv"></div><h3>Tous les skins</h3><div class="inv all">${Object.keys(c.skins).map(ref => thing({ kind: 'skin', ref })).join('')}</div>`;
     const mine = async () => {
       try {
@@ -248,7 +249,7 @@ Object.assign(PAGES, {
   boosters(page) {
     const c = App.catalog, box = c.boosters.base;
     page.innerHTML = `${head('Boosters Braisimons', '5 cartes par booster, la dernière est au moins peu commune. À garder et compléter.')}<div class="opening"></div>
-      <div class="box"><h3>${box.name} · ${money(box.price / 100)}</h3>${oddsLine(box.odds)}<button class="btn go" data-open="base">Ouvrir pour ${money(box.price / 100)}</button></div>
+      <div class="box">${pic('booster', 'hero-pic')}<h3>${box.name} · ${money(box.price / 100)}</h3>${oddsLine(box.odds)}<button class="btn go" data-open="base">Ouvrir pour ${money(box.price / 100)}</button></div>
       <h3>Album <small class="count"></small></h3><div class="inv album"></div>`;
     const album = async () => {
       try {

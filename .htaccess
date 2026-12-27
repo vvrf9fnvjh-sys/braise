@@ -1,0 +1,4 @@
+Options -Indexes
+<FilesMatch "\.(md|sqlite.*)$|^router\.php$">
+  Require all denied
+</FilesMatch>

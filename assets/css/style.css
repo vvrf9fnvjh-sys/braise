@@ -209,7 +209,7 @@ input[type=range]{accent-color:var(--acc);width:100%}
   aside{display:none}
   header{padding-left:10px;padding-right:10px}header .logo span{display:none}.wallet{padding:7px 10px;font-size:14px}.wallet small{display:none}#snd{display:none}
   main{margin:0;padding:calc(70px + env(safe-area-inset-top)) 10px calc(80px + env(safe-area-inset-bottom))}
-  nav.bottom{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;background:var(--bg2);padding-bottom:env(safe-area-inset-bottom);z-index:30;box-shadow:0 -2px 14px #0006}
+  nav.bottom{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;bottom:0;left:0;right:0;background:var(--bg2);padding-bottom:env(safe-area-inset-bottom);z-index:30;box-shadow:0 -2px 14px #0006}
   nav.bottom a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0;font-size:10px;font-weight:700;color:var(--mut);position:relative}nav.bottom .ic{width:21px;height:21px}nav.bottom a.on{color:var(--acc)}nav.bottom em{position:absolute;top:4px;left:56%}
   .games{grid-template-columns:repeat(3,1fr);gap:8px}.gc{padding:8px;border-radius:11px}.gc b{font-size:12px}.gc small{font-size:8px}
   .hero{padding:20px}.hero p{max-width:75%}.heroflame{width:160px;height:160px;right:-30px}
@@ -222,3 +222,35 @@ input[type=range]{accent-color:var(--acc);width:100%}
 }
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 .install{margin-top:12px}
+
+/* ---------- Club, collections, duels ---------- */
+.av.t1{box-shadow:0 0 0 2px var(--bg),0 0 0 5px #a0642c}.av.t2{box-shadow:0 0 0 2px var(--bg),0 0 0 5px #c5cfdc}.av.t3{box-shadow:0 0 0 2px var(--bg),0 0 0 5px #ffc531,0 0 12px #ffc531}
+.av.t4{box-shadow:0 0 0 2px var(--bg),0 0 0 5px #9fe8e0,0 0 14px #9fe8e0}.av.t5{box-shadow:0 0 0 2px var(--bg),0 0 0 5px #5ab8ff,0 0 16px #5ab8ff}.av.t6{box-shadow:0 0 0 2px var(--bg),0 0 0 5px #ff3d5a,0 0 20px #ff7a1a}
+.pc.sk{background:var(--pb);color:var(--pi);box-shadow:0 0 0 2px var(--pe) inset,0 4px 10px #0007}.pc.sk.red{color:var(--pr)}
+.pc.sk.back{background:repeating-linear-gradient(45deg,var(--p1) 0 7px,var(--p2) 7px 14px);color:var(--pe);border:4px solid var(--pe)}
+.club{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0 18px}
+.ctile{display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:14px;background:linear-gradient(150deg,var(--c),var(--bg2) 90%);min-height:104px}.ctile .ic{width:30px;height:30px}.ctile small{color:#dbe3f5;font-size:12px}
+.hint.center,.box.center{text-align:center;align-items:center}
+.lr b small{display:block;font-weight:500;color:var(--mut);font-size:12px}
+.duel{display:flex;flex-direction:column;gap:12px}.duel .felt{background:radial-gradient(circle,#14633f,#0a2f20);border-radius:16px;padding:14px 8px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.duel h4{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px}.duel .cards{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;min-height:80px}
+.duel .slotc{width:18%}.duel .slotc .pc,.duel .cards>.pc{width:100%;max-width:66px;height:auto;aspect-ratio:7/10}.duel .cards>.pc{width:18%}.acts{display:flex;flex-direction:column;gap:10px}
+.verdict{text-align:center;font-size:22px;font-weight:800;padding:14px;border-radius:12px;background:var(--bg2)}.verdict.w{color:var(--win)}.verdict.l{color:var(--lose)}
+.rtag{font-style:normal;font-size:11px;font-weight:800;color:var(--r)}
+.inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin:8px 0 18px}.inv.big{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}
+.thing{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;text-align:center;background:linear-gradient(180deg,var(--bg3),var(--bg2));border-bottom:3px solid var(--r);border-radius:10px;padding:8px 5px;min-width:0}
+.thing b{font-size:12px;line-height:1.2;overflow-wrap:anywhere}.thing svg:not(.ic){width:100%;max-width:90px;height:auto}.thing .btn{padding:7px;font-size:12px;margin-top:4px}.thing small{color:var(--mut);font-size:11px}.thing .new{color:var(--win);font-weight:800}
+.thing.missing{opacity:.45}.thing.missing span{font-size:44px;font-weight:800;line-height:1.6}
+.qty{position:absolute;top:4px;right:6px;font-style:normal;font-size:11px;font-weight:800;color:var(--mut)}
+.two{display:flex;gap:3px;padding:3px 0}.two .pc{width:34px;height:50px}
+.pico{display:grid;place-items:center;width:66px;height:66px;border-radius:50%;background:radial-gradient(circle,var(--r),#0000 75%)}.pico .ic{width:36px;height:36px;color:#fff}
+.odds{display:flex;flex-wrap:wrap;gap:6px}.odds span{font-size:12px;border:1px solid var(--r);border-radius:20px;padding:2px 9px}.odds b{color:var(--r)}
+.peek{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.peek .thing{flex:0 0 96px}
+.opening:empty{display:none}.opening{margin-bottom:14px}.xreel{position:relative;overflow:hidden;border-radius:12px;background:var(--bg2);padding:8px 0}.xstrip{display:flex;width:max-content;will-change:transform}.xstrip .thing{flex:0 0 108px;margin:0 3px;height:122px;overflow:hidden}
+.mark{position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--acc);box-shadow:0 0 8px var(--acc);z-index:2}
+.won{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}.won .wpop{width:108px;animation:deal .45s backwards}.won.n1 .wpop{width:180px}.won .thing{height:100%}
+.balls{display:inline-flex;flex-wrap:wrap;gap:5px;justify-content:center;vertical-align:middle}.balls i,.picked i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--bg3);font-style:normal;font-weight:800}
+.balls i.hit{background:var(--win);color:#04230f}.picked{display:flex;gap:6px;justify-content:center}.picked i{border:2px dashed var(--line);width:36px;height:36px}
+.kgrid.draw{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.kgrid.draw button{aspect-ratio:1;border-radius:8px;background:var(--bg3);font-weight:800}.kgrid.draw button.on{background:var(--acc);color:#1d0e00}
+.bubble.sys{border:1px solid var(--acc)}.bubble span{display:flex;gap:6px;margin:6px 0}.bubble span .btn{padding:7px 12px;width:auto}
+.refill{border:1px solid var(--acc)}

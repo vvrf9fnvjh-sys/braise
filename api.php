@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/lib/core.php';
 require __DIR__ . '/lib/games.php';
+require __DIR__ . '/lib/extra.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -25,7 +26,12 @@ function str_in(string $k): string { $v = body()[$k] ?? ''; return is_string($v)
 
 function public_user(array $u): array {
     return ['id' => (int)$u['id'], 'username' => $u['username'], 'icon' => $u['avatar_icon'], 'color' => $u['avatar_color'],
-            'photo' => $u['avatar_file'] ? 'uploads/' . $u['avatar_file'] : null, 'online' => time() - (int)$u['last_seen'] < 45];
+            'photo' => $u['avatar_file'] ? 'uploads/' . $u['avatar_file'] : null, 'online' => time() - (int)$u['last_seen'] < 45, 'tier' => tier((int)$u['wagered'])];
+}
+/** Palier selon le total misé (mêmes seuils que les niveaux affichés). */
+function tier(int $wagered): int {
+    $t = 0; foreach ([500, 2500, 10000, 50000, 250000, 1000000] as $i => $min) if ($wagered >= $min * 100) $t = $i + 1;
+    return $t;
 }
 function daily_info(array $u): array {
     $today = date('Y-m-d'); $yesterday = date('Y-m-d', strtotime('yesterday'));
@@ -39,15 +45,12 @@ function daily_info(array $u): array {
     return ['streak' => $streak, 'claimed' => $claimed, 'amount' => daily_amount($claimed ? $streak + 1 : $next) / 100,
             'days' => $days, 'resetIn' => strtotime('tomorrow') - time()];
 }
-/** Jour 1 : 5 EUR, puis +2 EUR par jour (plafond 50 EUR), doublé tous les 7 jours. */
-function daily_amount(int $day): int {
-    $a = min(500 + ($day - 1) * 200, 5000);
-    return $day % 7 === 0 ? $a * 2 : $a;
-}
+/** 50 EUR chaque jour ; la flamme compte les jours d'affilée. */
+function daily_amount(int $day): int { return 5000; }
 function me_payload(array $u): array {
     return public_user($u) + [
         'balance' => $u['balance'] / 100, 'wagered' => $u['wagered'] / 100, 'won' => $u['won'] / 100, 'bets' => (int)$u['bets_count'],
-        'bestMult' => (float)$u['best_mult'], 'bestWin' => $u['best_win'] / 100, 'created' => (int)$u['created'], 'daily' => daily_info($u),
+        'bestMult' => (float)$u['best_mult'], 'bestWin' => $u['best_win'] / 100, 'created' => (int)$u['created'], 'daily' => daily_info($u), 'skin' => $u['skin'], 'refillIn' => max(0, (int)$u['last_refill'] + 3600 - now()),
     ];
 }
 function me(): array {
@@ -86,7 +89,9 @@ function leaderboard(string $scope, string $by, int $uid): array {
         $sql = "SELECT u.*, $expr AS score FROM bets b JOIN users u ON u.id=b.user_id WHERE b.created>=" . week_start() . " GROUP BY u.id";
     } else {
         $locked = "COALESCE((SELECT SUM(json_extract(state,'$.total')) FROM rounds r WHERE r.user_id=u.id),0)";
-        $expr = ['fortune' => "u.balance+$locked", 'profit' => 'u.won-u.wagered', 'wagered' => 'u.wagered', 'mult' => 'u.best_mult'][$by] ?? "u.balance+$locked";
+        $locked .= "+COALESCE((SELECT SUM(stake) FROM duels d WHERE (d.a=u.id AND d.status IN ('open','playing')) OR (d.b=u.id AND d.status='playing')),0)"
+                 . "+COALESCE((SELECT SUM(bid) FROM auctions x WHERE x.bidder_id=u.id AND x.settled=0),0)";
+        $expr = ['collection' => "COALESCE((SELECT SUM(value) FROM items i WHERE i.user_id=u.id),0)", 'fortune' => "u.balance+$locked", 'profit' => 'u.won-u.wagered', 'wagered' => 'u.wagered', 'mult' => 'u.best_mult'][$by] ?? "u.balance+$locked";
         $sql = "SELECT u.*, $expr AS score FROM users u";
     }
     $rank = "SELECT *, RANK() OVER (ORDER BY score DESC) AS pos FROM ($sql)";
@@ -97,6 +102,7 @@ function leaderboard(string $scope, string $by, int $uid): array {
 }
 
 try {
+    migrate();
     $action = (string)($_GET['a'] ?? '');
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail('Méthode non autorisée', 405);
     if (($_SERVER['HTTP_X_BRAISE'] ?? '') !== '1') fail('Requête refusée', 403);   // anti CSRF
@@ -196,7 +202,7 @@ try {
 
     case 'leaderboard':
         $u = me(); $scope = str_in('scope') === 'week' ? 'week' : 'global';
-        $by = in_array(str_in('by'), ['fortune','profit','wagered','mult'], true) ? str_in('by') : ($scope === 'week' ? 'profit' : 'fortune');
+        $by = in_array(str_in('by'), ['fortune','profit','wagered','mult','collection'], true) ? str_in('by') : ($scope === 'week' ? 'profit' : 'fortune');
         $out = leaderboard($scope, $by, (int)$u['id']); break;
 
     case 'feed':
@@ -275,7 +281,8 @@ try {
         q('UPDATE messages SET read_at=? WHERE receiver_id=? AND sender_id=? AND read_at IS NULL', [time(), $u['id'], $peer['id']]);
         $rows = q('SELECT * FROM (SELECT * FROM messages WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?) ORDER BY id DESC LIMIT 100) ORDER BY id',
                   [$u['id'], $peer['id'], $peer['id'], $u['id']])->fetchAll();
-        $out = ['peer' => public_user($peer), 'messages' => array_map(fn($m) => ['id' => (int)$m['id'], 'mine' => $m['sender_id'] == $u['id'],
+        $out = ['peer' => public_user($peer), 'messages' => array_map(fn($m) => ['id' => (int)$m['id'], 'mine' => $m['sender_id'] == $u['id'], 'kind' => $m['kind'], 'ref' => (int)$m['ref'],
+                'state' => $m['kind'] === 'request' ? (row('SELECT status FROM requests WHERE id=?', [$m['ref']])['status'] ?? '') : '',
                 'body' => $m['body'], 'at' => (int)$m['created'], 'read' => $m['read_at'] !== null], $rows)]; break;
 
     case 'send':
@@ -288,14 +295,15 @@ try {
     case 'poll':
         $u = me(); session_write_close();
         q('UPDATE users SET last_seen=? WHERE id=?', [time(), $u['id']]);
+        settle_draws(); settle_auctions(); expire_duels();
         $since = (int)(body()['since'] ?? -1);
         $max = (int)(row('SELECT MAX(id) m FROM messages WHERE receiver_id=?', [$u['id']])['m'] ?? 0);
         $new = [];
         if ($since >= 0) foreach (q('SELECT m.id mid, m.body, u.* FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.receiver_id=? AND m.id>? ORDER BY m.id LIMIT 5', [$u['id'], $since]) as $r)
             $new[] = ['from' => public_user($r), 'body' => $r['body']];
-        $out = ['unread' => (int)row('SELECT COUNT(*) n FROM messages WHERE receiver_id=? AND read_at IS NULL', [$u['id']])['n'], 'last' => $max, 'new' => $new]; break;
+        $out = ['unread' => (int)row('SELECT COUNT(*) n FROM messages WHERE receiver_id=? AND read_at IS NULL', [$u['id']])['n'], 'last' => $max, 'new' => $new, 'balance' => balance((int)$u['id'])]; break;
 
-    default: fail('Action inconnue', 404);
+    default: $out = extra_action($action);
     }
     echo json_encode(['ok' => true] + $out, JSON_UNESCAPED_UNICODE);
 } catch (ApiError $e) {

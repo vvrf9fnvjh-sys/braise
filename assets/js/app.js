@@ -90,8 +90,8 @@ function authScreen() {
 }
 
 /* ---------------- Ossature ---------------- */
-const NAV = [['', 'Accueil', 'home'], ['jeux', 'Jeux', 'grid'], ['classement', 'Classement', 'trophy'], ['messages', 'Messages', 'chat'], ['profil', 'Profil', 'user']];
-const SIDE = [...NAV.slice(0, 2), ['favoris', 'Favoris', 'star'], ['recents', 'Récents', 'bolt'], ...NAV.slice(2, 4), ['bonus', 'Bonus quotidien', 'gift'], ['stats', 'Mes paris', 'chart'], NAV[4], ['equite', 'Équité', 'shield'], ['infos', 'Jeu fictif', 'info']];
+const NAV = [['', 'Accueil', 'home'], ['jeux', 'Jeux', 'grid'], ['club', 'Club', 'gem'], ['classement', 'Classement', 'trophy'], ['messages', 'Messages', 'chat'], ['profil', 'Profil', 'user']];
+const SIDE = [...NAV.slice(0, 2), ['favoris', 'Favoris', 'star'], ['recents', 'Récents', 'bolt'], ...NAV.slice(2, 5), ['duels', 'Duels', 'cards'], ['tirage', 'Grand tirage', 'target'], ['collection', 'Ma collection', 'star'], ['bonus', 'Bonus quotidien', 'gift'], ['stats', 'Mes paris', 'chart'], NAV[5], ['equite', 'Équité', 'shield'], ['infos', 'Jeu fictif', 'info']];
 const link = ([r, t, i]) => `<a href="#/${r}" data-r="${r}">${icon(i)}<span>${t}</span>${r === 'messages' ? '<em data-unread hidden></em>' : ''}</a>`;
 
 function shell() {
@@ -107,7 +107,8 @@ function shell() {
   $('#snd').onclick = () => { Sound.on = !Sound.on; localStorage.setItem('braise.sound', Sound.on ? '1' : '0'); $('#snd').innerHTML = icon(Sound.on ? 'volume' : 'mute'); Sound.click(); };
 }
 
-function start(me) {
+async function start(me) {
+  try { App.catalog = (await api('catalog')).catalog; } catch (e) { return oops(e); }
   App.shownBalance = null; App.pending = 0; App.lastMsg = -1; App.unread = 0;
   shell(); App.setMe(me);
   poll(); clearInterval(App.pollTimer); App.pollTimer = setInterval(poll, 4000);
@@ -125,7 +126,7 @@ function route() {
   leaveGame(); closeModal(); App.pending = 0; App.paintBalance();
   const [, name = '', arg = ''] = location.hash.split('/');
   const view = $('#view'); view.innerHTML = ''; const page = h('<div class="page"></div>'); view.append(page);
-  $$('aside a, nav.bottom a').forEach(a => a.classList.toggle('on', a.dataset.r === (name === 'jeu' ? 'jeux' : name)));
+  $$('aside a, nav.bottom a').forEach(a => a.classList.toggle('on', a.dataset.r === (name === 'jeu' ? 'jeux' : ['duels', 'duel', 'tirage', 'caisses', 'coffres', 'boosters', 'prestige', 'encheres', 'argent', 'collection'].includes(name) ? 'club' : name)));
   (PAGES[name] || PAGES[''])(page, arg);
   App.paintChrome(); window.scrollTo(0, 0);
 }
@@ -146,6 +147,7 @@ async function poll() {
       navigator.serviceWorker?.ready.then(reg => reg.showNotification('Message de ' + m.from.username, { body: m.body.slice(0, 120), tag: 'braise-' + m.from.id, icon: 'assets/img/app/icon-192.png', data: './#/messages/' + m.from.id })).catch(() => {});
     }
   }
+  if (!App.pending && !App.ctx && typeof r.balance === 'number' && r.balance !== App.serverBalance) App.setBalance(r.balance);
   const changed = r.new.length > 0 || r.unread !== App.unread;
   App.lastMsg = r.new.length === 5 ? App.lastMsg : r.last; App.unread = r.unread; App.paintChrome();
   if (changed && location.hash === '#/messages') App.refreshList?.();
@@ -153,6 +155,15 @@ async function poll() {
 }
 
 /* ---------------- Pages ---------------- */
+function refillBox() {
+  if (App.me.balance >= 0.1) return '';
+  const wait = App.me.refillIn;
+  return `<div class="box refill"><h3>Vous êtes à sec</h3><button class="btn go" data-refill ${wait > 0 ? 'disabled' : ''}>${wait > 0 ? `Recharge dans ${Math.ceil(wait / 60)} min` : 'Recharger 10,00 €'}</button><p class="hint">Une recharge par heure.</p></div>`;
+}
+function bindRefill(root) {
+  const b = $('[data-refill]', root); if (!b) return;
+  b.onclick = async () => { b.disabled = true; try { const r = await api('refill'); App.setMe(r.me); Sound.win(); b.closest('.refill').remove(); toast('+10,00 € de recharge', 'ok'); } catch (e) { oops(e); } };
+}
 function card(g) {
   const img = App.config.images[g.id];
   const fav = store.get('fav').includes(g.id);
@@ -170,11 +181,11 @@ function bindFav(page, after) {
 function lobby(page, onlyGames) {
   const cats = [['', 'Tous'], ['arcade', 'Arcade'], ['cartes', 'Cartes'], ['table', 'Table'], ['classique', 'Classiques'], ['slots', 'Machines à sous']];
   const d = App.me.daily;
-  page.innerHTML = `${onlyGames ? '' : `<section class="hero"><div><h1>Salut ${esc(App.me.username)}</h1><p>${GAMES.length} jeux, argent 100 % fictif. Grimpez au classement mondial.</p>
+  page.innerHTML = `${refillBox()}${onlyGames ? '' : `<section class="hero"><div><h1>Salut ${esc(App.me.username)}</h1><p>${GAMES.length} jeux, argent 100 % fictif. Grimpez au classement mondial.</p>
       <a class="btn go" href="#/${d.claimed ? 'classement' : 'bonus'}">${d.claimed ? 'Voir le classement' : 'Récupérer ' + money(d.amount)}</a></div>${icon('flame', 'heroflame')}</section>`}
     <label class="search">${icon('search')}<input placeholder="Rechercher un jeu" type="search"></label>
     <div class="tabs">${cats.map(([k, t], i) => `<button data-cat="${k}" class="${i ? '' : 'on'}">${t}</button>`).join('')}</div>
-    <div class="games"></div>${onlyGames ? '' : '<section class="feed"></section>'}`;
+    <div class="games"></div>${onlyGames ? '' : '<h3>Le club</h3>' + clubGrid() + '<section class="feed"></section>'}`;
   let cat = '';
   const paint = () => {
     const q = $('input', page).value.toLowerCase();
@@ -182,7 +193,7 @@ function lobby(page, onlyGames) {
   };
   $('input', page).oninput = paint;
   $$('[data-cat]', page).forEach(b => b.onclick = () => { cat = b.dataset.cat; $$('[data-cat]', page).forEach(x => x.classList.toggle('on', x === b)); paint(); });
-  bindFav(page); paint();
+  bindFav(page); paint(); bindRefill(page);
   if (!onlyGames) feed($('.feed', page), 'all');
 }
 function feed(el, mode) {
@@ -200,9 +211,10 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-user]'); if (!b) return;
   try {
     const { user: u } = await api('profile', { id: +b.dataset.user });
-    modal(`<div class="pcard">${avatar(u, 84)}<h3>${esc(u.username)}</h3><small>${level(u.wagered).name} · inscrit le ${new Date(u.created * 1000).toLocaleDateString('fr-FR')}</small>
-      ${statGrid(u)}${u.id !== App.me.id ? `<a class="btn go" href="#/messages/${u.id}">Envoyer un message</a>` : ''}</div>`);
-    $('#modal a')?.addEventListener('click', closeModal);
+    modal(`<div class="pcard">${avatar(u, 84)}<h3>${esc(u.username)}</h3><small>${level(u.wagered).name}${u.tier ? ' · cadre ' + TIERS[u.tier] : ''} · inscrit le ${new Date(u.created * 1000).toLocaleDateString('fr-FR')}</small>
+      ${statGrid(u)}<div class="inv show"></div>${u.id !== App.me.id ? `<a class="btn go" href="#/messages/${u.id}">Envoyer un message</a><a class="btn" href="#/duels/${u.id}">Défier en duel</a><a class="btn ghost" href="#/argent/${u.id}">Envoyer ou demander de l’argent</a>` : ''}</div>`);
+    $$('#modal a').forEach(a => a.addEventListener('click', closeModal));
+    api('inventory', { id: u.id }).then(r => { const el = $('#modal .show'); if (el) el.innerHTML = r.items.filter(i => i.kind !== 'creature').slice(0, 6).map(i => thing(i)).join(''); }).catch(() => {});
   } catch (err) { oops(err); }
 });
 
@@ -232,7 +244,7 @@ const PAGES = {
 
   classement(page) {
     let scope = 'global', by = 'fortune';
-    const BY = { global: [['fortune', 'Fortune'], ['profit', 'Bénéfice'], ['wagered', 'Misé'], ['mult', 'Multiplicateur']], week: [['profit', 'Bénéfice'], ['wagered', 'Misé'], ['mult', 'Multiplicateur']] };
+    const BY = { global: [['fortune', 'Fortune'], ['profit', 'Bénéfice'], ['wagered', 'Misé'], ['mult', 'Multiplicateur'], ['collection', 'Collection']], week: [['profit', 'Bénéfice'], ['wagered', 'Misé'], ['mult', 'Multiplicateur']] };
     page.innerHTML = '<h2>Classement</h2><div class="seg"><button data-s="global" class="on">Mondial · Top 100</button><button data-s="week">Hebdomadaire</button></div><div class="tabs"></div><div class="lb"></div>';
     const val = v => by === 'mult' ? fx(v) : (by === 'profit' && v > 0 ? '+' : '') + money(v);
     const load = async () => {
@@ -258,11 +270,12 @@ const PAGES = {
   bonus(page) {
     const draw = () => {
       const d = App.me.daily;
-      page.innerHTML = `<div class="bonus"><div class="bigflame ${d.streak ? 'lit' : ''}" style="--k:${1 + Math.min(d.streak, 30) / 60}">${icon('flame')}<b>${d.streak}</b></div>
+      page.innerHTML = `${refillBox()}<div class="bonus"><div class="bigflame ${d.streak ? 'lit' : ''}" style="--k:${1 + Math.min(d.streak, 30) / 60}">${icon('flame')}<b>${d.streak}</b></div>
         <h2>${d.streak ? `Série de ${d.streak} jour${d.streak > 1 ? 's' : ''}` : 'Allumez votre flamme'}</h2>
-        <p class="hint">Revenez chaque jour : la récompense monte, et double tous les 7 jours. Un jour manqué éteint la flamme.</p>
+        <p class="hint">Revenez chaque jour chercher vos 50 €. La flamme compte vos jours d’affilée ; un jour manqué l’éteint.</p>
         <div class="days">${d.days.map(x => `<div class="day ${x.done ? 'done' : ''} ${x.current ? 'cur' : ''}"><small>Jour ${x.day}</small>${icon(x.done ? 'check' : 'flame')}<b>${x.amount} €</b></div>`).join('')}</div>
         <button class="btn go" data-claim ${d.claimed ? 'disabled' : ''}>${d.claimed ? `Prochaine récompense dans ${Math.floor(d.resetIn / 3600)} h ${Math.floor(d.resetIn % 3600 / 60)} min` : 'Récupérer ' + money(d.amount)}</button></div>`;
+      bindRefill(page);
       $('[data-claim]', page).onclick = async e => {
         e.target.disabled = true;
         try { const r = await api('daily'); burst($('.bigflame', page), 70); Sound.win(); App.setMe(r.me); toast(`${icon('gift')} +${money(r.amount)} ajoutés à votre solde`, 'ok'); draw(); }
@@ -299,16 +312,21 @@ const PAGES = {
       try {
         const r = await api('thread', { with: +id });
         if (!page.isConnected) return;
-        const next = r.messages.length + ':' + r.messages.at(-1)?.id + r.messages.filter(m => m.read).length;
+        const next = r.messages.length + ':' + r.messages.at(-1)?.id + r.messages.filter(m => m.read).length + r.messages.map(m => m.state).join();
         $('.thead', page).innerHTML = `<a href="#/messages" class="ib back" aria-label="Retour">${icon('back')}</a><button class="lnk" data-user="${r.peer.id}">${avatar(r.peer)}<span><b>${esc(r.peer.username)}</b><small>${r.peer.online ? 'En ligne' : 'Hors ligne'}</small></span></button>`;
         if (next === sig) return; sig = next;
         const box = $('.msgs', page);
-        box.innerHTML = r.messages.map((m, i) => `<div class="bubble ${m.mine ? 'mine' : ''}">${esc(m.body)}<small>${new Date(m.at * 1000).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${m.mine && i === r.messages.length - 1 ? (m.read ? ' · Lu' : ' · Envoyé') : ''}</small></div>`).join('') || '<p class="empty">Dites bonjour</p>';
+        box.innerHTML = r.messages.map((m, i) => `<div class="bubble ${m.mine ? 'mine' : ''} ${m.kind ? 'sys' : ''}">${esc(m.body)}${m.kind === 'request' ? (m.state === 'pending' ? (m.mine ? '<span>En attente</span>' : `<span><button class="btn go" data-ans="${m.ref}" data-yes="1">Envoyer</button><button class="btn" data-ans="${m.ref}">Refuser</button></span>`) : `<span>${m.state === 'paid' ? 'Payée' : 'Refusée'}</span>`) : ''}${m.kind === 'duel' ? `<span><a class="btn" href="#/duel/${m.ref}">Voir le duel</a></span>` : ''}<small>${new Date(m.at * 1000).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}${m.mine && i === r.messages.length - 1 ? (m.read ? ' · Lu' : ' · Envoyé') : ''}</small></div>`).join('') || '<p class="empty">Dites bonjour</p>';
         box.scrollTop = box.scrollHeight;
       } catch (e) { oops(e); }
     };
     App.refreshThread = fresh => { thread(); if (fresh) { Sound.tone(660, .08); list(); } };
     thread();
+    $('.msgs', page).onclick = async e => {
+      const b = e.target.closest('[data-ans]'); if (!b) return; b.disabled = true;
+      try { const r = await api('answer', { id: +b.dataset.ans, yes: !!b.dataset.yes }); App.setMe(r.me); } catch (err) { oops(err); }
+      thread();
+    };
     const f = $('form', page), input = $('input', f);
     f.onsubmit = async e => {
       e.preventDefault(); const body = input.value.trim(); if (!body) return; input.value = '';
@@ -364,7 +382,7 @@ const PAGES = {
     page.innerHTML = `<h2>Ceci est un jeu fictif</h2><div class="box"><p>Braise est un jeu de divertissement. Les euros affichés sont <b>virtuels</b> : ils ne s’achètent pas, ne se retirent pas et ne valent rien.</p>
       <p>Aux jeux d’argent réels, la maison a toujours l’avantage : plus on joue, plus on perd en moyenne. Une série gagnante ici ne dit rien sur ce qui se passerait ailleurs.</p>
       <p>Si le jeu d’argent devient un problème pour vous ou un proche : <b>Joueurs Info Service, 09 74 75 13 13</b> (appel non surtaxé), ou joueurs-info-service.fr.</p></div>
-      <div class="box"><h3>Comment ça marche</h3><p>Solde de départ : 100 €. Mise de 0,10 € à 10 000 €. Gain par pari plafonné à 1 000 000 €. Le bonus quotidien permet de repartir si vous êtes à sec. Le classement hebdomadaire repart à zéro chaque lundi.</p></div>`;
+      <div class="box"><h3>Comment ça marche</h3><p>Solde de départ : 100 €. Mise de 0,10 € à 10 000 €. Gain par pari plafonné à 1 000 000 €. Bonus de 50 € par jour. Quand vous n’avez plus rien, une recharge de 10 € est possible une fois par heure. Le classement hebdomadaire repart à zéro chaque lundi.</p></div>`;
   }
 };
 function listPage(page, title, key, empty) {

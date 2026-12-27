@@ -62,15 +62,18 @@ const AVATAR_COLORS = ['#ff7a1a','#ff4d6d','#b86bff','#5b8cff','#22c7e8','#21d07
 function avatar(u, size = 36) {
   const dot = u.online ? '<i class="dot"></i>' : '';
   const inner = u.photo ? `<img src="${esc(u.photo)}" alt="">` : icon(u.icon);
-  return `<span class="av" style="--s:${size}px;--c:${esc(u.color)}">${inner}${dot}</span>`;
+  return `<span class="av t${u.tier || 0}" style="--s:${size}px;--c:${esc(u.color)}">${inner}${dot}</span>`;
 }
 
 const SUITS = ['spade','heart','diamond','club'];
 const RANKS = ['A','2','3','4','5','6','7','8','9','10','V','D','R'];
-function cardHTML(c, cls = '', delay = 0) {
-  if (c === null) return `<div class="pc back ${cls}" style="animation-delay:${delay}ms">${icon('flame')}</div>`;
+function cardHTML(c, cls = '', delay = 0, skin) {
+  const key = skin ?? (typeof App !== 'undefined' ? App.me?.skin : ''), k = key && App.catalog?.skins[key];
+  const style = `animation-delay:${delay}ms` + (k ? `;--pb:${k.bg};--pi:${k.ink};--pr:${k.red};--pe:${k.edge};--p1:${k.b1};--p2:${k.b2}` : '');
+  if (k) cls += ' sk';
+  if (c === null) return `<div class="pc back ${cls}" style="${style}">${icon('flame')}</div>`;
   const s = Math.floor(c / 13);
-  return `<div class="pc ${s === 1 || s === 2 ? 'red' : ''} ${cls}" style="animation-delay:${delay}ms"><b>${RANKS[c % 13]}</b>${icon(SUITS[s])}</div>`;
+  return `<div class="pc ${s === 1 || s === 2 ? 'red' : ''} ${cls}" style="${style}"><b>${RANKS[c % 13]}</b>${icon(SUITS[s])}</div>`;
 }
 
 async function api(action, data) {

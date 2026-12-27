@@ -54,3 +54,7 @@ Arrêtez le serveur et supprimez `data/braise.sqlite*`.
 
     php tests/rtp.php        # retour au joueur de chaque jeu
     php tests/vp.php         # vidéo poker
+
+## Mise à jour en ligne
+
+Recoller la commande dans la console de l’hébergeur. La base est mise à jour au premier chargement ; comptes, soldes et messages sont conservés.

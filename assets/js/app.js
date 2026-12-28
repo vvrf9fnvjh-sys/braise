@@ -75,7 +75,9 @@ function authScreen() {
   clearInterval(App.pollTimer); leaveGame();
   const app = $('#app'); app.hidden = false;
   let mode = 'login'; try { mode = sessionStorage.getItem('braise.mode') || 'login'; } catch { /* sans stockage */ } const sel = { icon: 'flame', color: '#ff7a1a' };
+  let seen = false; try { seen = !!sessionStorage.getItem('braise.intro'); } catch { /* sans stockage */ }
   const draw = () => {
+    if (!seen) return introScreen(choice => { seen = true; mode = choice; try { sessionStorage.setItem('braise.intro', '1'); } catch { /* sans stockage */ } draw(); window.scrollTo(0, 0); });
     app.innerHTML = `<div class="auth"><div class="logo big">${icon('flame', 'flame')}<span>Braise</span></div><p class="tag">Casino fictif — argent virtuel uniquement</p>
       <form><div class="seg"><button type="button" data-mode="login" class="${mode === 'login' ? 'on' : ''}">Connexion</button><button type="button" data-mode="register" class="${mode === 'register' ? 'on' : ''}">Inscription</button></div>
       <label class="f">Nom d’utilisateur<input name="username" required minlength="3" maxlength="16" autocomplete="username" autocapitalize="none"></label>
@@ -121,7 +123,7 @@ async function start(me) {
     $('#app').hidden = false; $('#app').innerHTML = '<div class="empty"><p>Mise à jour en cours. Patientez quelques secondes.</p><button class="btn go" onclick="location.reload()">Recharger</button></div>';
     return;
   }
-  App.shownBalance = null; App.pending = 0; App.lastMsg = -1; App.unread = 0;
+  App.tourShown = false; App.shownBalance = null; App.pending = 0; App.lastMsg = -1; App.unread = 0;
   shell(); App.setMe(me);
   poll(); clearInterval(App.pollTimer); App.pollTimer = setInterval(poll, 4000);
   route();
@@ -169,6 +171,7 @@ async function poll() {
     }
   }
   if (!App.pending && !App.ctx && typeof r.balance === 'number' && r.balance !== App.serverBalance) App.setBalance(r.balance);
+  tourWin(r.tourWon);
   if (r.gift && !App.giftShown && !App.ctx && $('#modal').hidden) giftPopup();
   const changed = r.new.length > 0 || r.unread !== App.unread;
   App.lastMsg = r.new.length === 5 ? App.lastMsg : r.last; App.unread = r.unread; App.paintChrome();
@@ -182,7 +185,7 @@ function giftPopup() {
   const m = modal(`<div class="pcard gift"><img class="pic" src="assets/img/items/gift.webp" alt=""><h3>Cadeau !</h3><p>Un bonus de 200 € vous attend. Il revient tous les deux jours.</p><button class="btn go" data-gift>Récupérer 200,00 €</button></div>`);
   $('[data-gift]', m).onclick = async e => {
     e.target.disabled = true;
-    try { const r = await api('gift'); burst(e.target, 70); Sound.win(); closeModal(); App.setMe(r.me); toast('+200,00 € ajoutés à votre solde', 'ok'); }
+    try { const r = await api('gift'); burst(e.target, 70); Sound.win(); closeModal(); App.setMe(r.me); toast('+200,00 € ajoutés à votre solde', 'ok'); maybeTourPopup(); }
     catch (err) { closeModal(); oops(err); }
   };
 }
@@ -232,9 +235,10 @@ function lobby(page, onlyGames) {
     const fav = picked('fav'), recent = picked('recent');
     page.innerHTML = `${refillBox()}<section class="hero"><div><h1>Salut ${esc(App.me.username)}</h1><p>${GAMES.length} jeux, argent 100 % fictif. Grimpez au classement mondial.</p>
         <a class="btn go" href="#/${d.claimed ? 'classement' : 'bonus'}">${d.claimed ? 'Voir le classement' : 'Récupérer ' + money(d.amount)}</a></div>${icon('flame', 'heroflame')}</section>
-      <section class="box missions"></section>${row('Mes favoris', fav)}${row('Joués récemment', recent)}${recent.length ? '' : row('Pour commencer', ['dice', 'mines', 'plinko', 'blackjack', 'roulette', 'crash'].map(i => GAME[i]))}
+      <button class="btn" data-tour>Voir le tournoi</button><section class="box missions"></section>${row('Mes favoris', fav)}${row('Joués récemment', recent)}${recent.length ? '' : row('Pour commencer', ['dice', 'mines', 'plinko', 'blackjack', 'roulette', 'crash'].map(i => GAME[i]))}
       <a class="btn ghost" href="#/jeux">Tous les jeux</a><h3>Le club</h3>${clubGrid()}<section class="feed"></section>`;
     bindFav(page); bindRefill(page); missionsCard($('.missions', page)); feed($('.feed', page), 'all');
+    setTimeout(maybeTourPopup, 0);
     return;
   }
   page.innerHTML = `${refillBox()}<h2>Jeux</h2><label class="search">${icon('search')}<input placeholder="Rechercher un jeu" type="search"></label>
@@ -444,7 +448,7 @@ const PAGES = {
     page.innerHTML = `<h2>Ceci est un jeu fictif</h2><div class="box"><p>Braise est un jeu de divertissement. Les euros affichés sont <b>virtuels</b> : ils ne s’achètent pas, ne se retirent pas et ne valent rien.</p>
       <p>Aux jeux d’argent réels, la maison a toujours l’avantage : plus on joue, plus on perd en moyenne. Une série gagnante ici ne dit rien sur ce qui se passerait ailleurs.</p>
       <p>Si le jeu d’argent devient un problème pour vous ou un proche : <b>Joueurs Info Service, 09 74 75 13 13</b> (appel non surtaxé), ou joueurs-info-service.fr.</p></div>
-      <div class="box"><h3>Comment ça marche</h3><p>Solde de départ : 100 €. Mise de 0,10 € à 10 000 €. Gain par pari plafonné à 1 000 000 €. Bonus quotidien de 50 €, 200 € tous les 7 jours d’affilée et 1 000 € tous les 30. Cadeau de 200 € tous les deux jours, à partir du surlendemain de l’inscription. Trois missions par jour. Quand vous n’avez plus rien, une recharge de 10 € est possible une fois par heure. Le classement hebdomadaire repart à zéro chaque lundi.</p></div>`;
+      <div class="box"><h3>Comment ça marche</h3><p>Solde de départ : 100 €. Mise de 0,10 € à 10 000 €. Gain par pari plafonné à 1 000 000 €. Bonus quotidien de 50 €, 200 € tous les 7 jours d’affilée et 1 000 € tous les 30. Cadeau de 200 € tous les deux jours, à partir du surlendemain de l’inscription. Trois missions par jour. Quand vous n’avez plus rien, une recharge de 10 € est possible une fois par heure. Le classement hebdomadaire repart à zéro chaque lundi.</p><p>Tournoi tous les 3 jours : le premier à gagner 10 000 € aux jeux remporte 10 000 €.</p></div>`;
   }
 };
 function listPage(page, title, key, empty) {

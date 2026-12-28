@@ -285,3 +285,8 @@ input[type=range]{accent-color:var(--acc);width:100%}
 .trade .swap{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0}.trade .swap .thing{width:118px}
 .case-neon .hero-pic{filter:hue-rotate(190deg) saturate(2)}.case-abysse .hero-pic{filter:hue-rotate(100deg) saturate(1.7)}.case-royale .hero-pic{filter:sepia(1) saturate(2.6) brightness(1.1)}.case-rouille .hero-pic{filter:sepia(.7) hue-rotate(-20deg) saturate(1.8)}
 .tk-brasier .pic{filter:hue-rotate(-35deg) saturate(1.5)}.tk-volcan .pic{filter:hue-rotate(260deg) saturate(1.6)}
+
+/* ---------- But du jeu et tournoi ---------- */
+.auth.intro h2{margin:0;text-align:center}.auth.intro>p{text-align:center}.auth.intro ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px;width:100%}
+.auth.intro li{display:flex;gap:12px;align-items:flex-start;background:var(--bg2);border-radius:12px;padding:12px;text-align:left}.auth.intro li .ic{width:26px;height:26px;flex:none;color:var(--acc)}.auth.intro li b{display:block}.auth.intro li span{font-size:13px;line-height:1.4}
+.pcard.tour{display:flex;flex-direction:column;gap:8px}.pcard.tour .cup{width:64px;height:64px;color:#ffc531;align-self:center}.pcard.tour .lr{width:100%}

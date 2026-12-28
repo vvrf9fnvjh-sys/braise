@@ -164,3 +164,63 @@ Object.assign(EN, {
   'Solde de départ : 100 €. Mise de 0,10 € à 10 000 €. Gain par pari plafonné à 1 000 000 €. Bonus quotidien de 50 €, 200 € tous les 7 jours d’affilée et 1 000 € tous les 30. Cadeau de 200 € tous les deux jours, à partir du surlendemain de l’inscription. Trois missions par jour. Quand vous n’avez plus rien, une recharge de 10 € est possible une fois par heure. Le classement hebdomadaire repart à zéro chaque lundi.':
     'Starting balance: 100 €. Bets from 0.10 € to 10,000 €. Wins capped at 1,000,000 € per bet. Daily bonus of 50 €, 200 € every 7 days in a row and 1,000 € every 30. A 200 € gift every two days, starting two days after sign-up. Three missions a day. When you have nothing left, a 10 € refill is available once per hour. The weekly ranking resets every Monday.'
 });
+
+/* ---------- But du jeu, avant la création du compte ---------- */
+function introScreen(done) {
+  const app = $('#app'); app.hidden = false;
+  app.innerHTML = `<div class="auth intro"><div class="logo big">${icon('flame', 'flame')}<span>Braise</span></div><h2>Le but du jeu</h2>
+    <p>Gagnez le plus d’argent fictif possible et collectionnez des objets rares.</p>
+    <ul><li>${icon('coin')}<span><b>Faites fortune</b>Vous démarrez avec 100 €. Jouez, réclamez vos bonus et grimpez au classement mondial.</span></li>
+    <li>${icon('gem')}<span><b>Collectionnez</b>Créatures, armes, skins de cartes et objets de prestige, à garder ou à échanger.</span></li>
+    <li>${icon('trophy')}<span><b>Remportez les tournois</b>Soyez le premier à atteindre l’objectif pour empocher la somme.</span></li></ul>
+    <p class="hint">Tout est fictif : aucun argent réel, ni à payer ni à gagner.</p>${langPicker()}
+    <button class="btn go" data-intro="register">Créer mon compte</button><button class="btn ghost" data-intro="login">J’ai déjà un compte</button></div>`;
+  bindLang(app);
+  $$('[data-intro]', app).forEach(b => b.onclick = () => done(b.dataset.intro));
+}
+
+/* ---------- Tournoi ---------- */
+const tourKey = () => `braise.tour.${App.me.id}`;
+async function tourPopup() {
+  try {
+    const { tour: t } = await api('tournament');
+    if (!App.me || !$('#modal').hidden) return false;
+    const won = t.winner?.id === App.me.id;
+    const state = t.winner
+      ? `<div class="lr">${avatar(t.winner)}<b>${esc(t.winner.username)}<small>${won ? 'Vous gagnez !' : 'a remporté ce tournoi'}</small></b><em>${money(t.goal)}</em></div><p class="hint">Prochain tournoi dans ${tourLeft(t.in)}.</p>`
+      : `<p>Soyez le premier à gagner <b>${money(t.goal)}</b> aux jeux : la somme est pour vous.</p>
+        <div class="mission"><div><b>Votre progression</b><span class="bar"><i style="width:${Math.max(0, Math.min(100, t.mine / t.goal * 100))}%"></i></span><small>${money(t.mine)} / ${money(t.goal)}</small></div></div>
+        ${t.top.map((u, i) => `<div class="lr"><span class="pos p${i + 1}">${i + 1}</span>${avatar(u)}<b>${esc(u.username)}</b><em>${money(u.score)}</em></div>`).join('')}
+        <p class="hint">Fin dans ${tourLeft(t.in)}. Un tournoi tous les ${t.every} jours. Seuls les gains aux jeux comptent, pertes déduites.</p>`;
+    const m = modal(`<div class="pcard tour">${icon('trophy', 'cup')}<h3>Tournoi ${money(t.goal)}</h3>${state}<button class="btn go" data-shut>Fermer</button></div>`);
+    $('[data-shut]', m).onclick = closeModal;
+    if (won) { Sound.win(); burst($('.cup', m), 70); }
+    return true;
+  } catch { return false; }
+}
+const tourLeft = s => s >= 86400 ? `${Math.floor(s / 86400)} j ${Math.floor(s % 86400 / 3600)} h` : `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`;
+/* Une fois par ouverture du jeu, sur l'accueil, quand aucun autre pop-up n'est affiché. */
+async function maybeTourPopup() {
+  if (App.tourShown || App.at !== '' || !$('#modal').hidden) return;
+  App.tourShown = true;
+  if (!await tourPopup()) App.tourShown = false;
+}
+/* Victoire détectée en jouant : on l'annonce une seule fois. */
+function tourWin(day) {
+  if (!day || localStorage.getItem(tourKey()) === day || App.ctx || !$('#modal').hidden) return;
+  localStorage.setItem(tourKey(), day); tourPopup();
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-tour]')) tourPopup(); });
+
+Object.assign(EN, {
+  'Le but du jeu': 'The goal of the game', 'Gagnez le plus d’argent fictif possible et collectionnez des objets rares.': 'Win as much fake money as you can and collect rare items.',
+  'Faites fortune': 'Make your fortune', 'Vous démarrez avec 100 €. Jouez, réclamez vos bonus et grimpez au classement mondial.': 'You start with 100 €. Play, claim your bonuses and climb the global ranking.',
+  'Collectionnez': 'Collect', 'Créatures, armes, skins de cartes et objets de prestige, à garder ou à échanger.': 'Creatures, weapons, card skins and prestige items, to keep or trade.',
+  'Remportez les tournois': 'Win tournaments', 'Soyez le premier à atteindre l’objectif pour empocher la somme.': 'Be the first to reach the target and take the money.',
+  'Tout est fictif : aucun argent réel, ni à payer ni à gagner.': 'Everything is fictional: no real money to pay or to win.', 'J’ai déjà un compte': 'I already have an account',
+  'Tournoi tous les 3 jours : le premier à gagner 10 000 € aux jeux remporte 10 000 €.': 'A tournament every 3 days: the first to win 10,000 € at the games takes 10,000 €.',
+  'Tournoi': 'Tournament', 'Voir le tournoi': 'See the tournament', 'Vous gagnez !': 'You win!', 'a remporté ce tournoi': 'won this tournament',
+  'Soyez le premier à gagner': 'Be the first to win', 'aux jeux : la somme est pour vous.': 'at the games: the amount is yours.', 'Votre progression': 'Your progress'
+});
+RULES.unshift([/^Tournoi (.+)$/, m => `${m[1]} tournament`], [/^Prochain tournoi dans (.+)\.$/, m => `Next tournament in ${m[1].replace(' j ', ' d ')}.`],
+  [/^Fin dans (.+)\. Un tournoi tous les (\d+) jours\. Seuls les gains aux jeux comptent, pertes déduites\.$/, m => `Ends in ${m[1].replace(' j ', ' d ')}. A tournament every ${m[2]} days. Only game winnings count, minus losses.`]);

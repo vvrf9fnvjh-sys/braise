@@ -75,6 +75,7 @@ function settle(int $uid, string $game, int $bet, int $payout): array {
     q('UPDATE users SET balance=balance+?, wagered=wagered+?, won=won+?, bets_count=bets_count+1,
        best_mult=MAX(best_mult,?), best_win=MAX(best_win,?) WHERE id=?', [$payout, $bet, $payout, $mult, $payout - $bet, $uid]);
     q('INSERT INTO bets(user_id,game,amount,payout,mult,created) VALUES(?,?,?,?,?,?)', [$uid, $game, $bet, $payout, $mult, time()]);
+    tour_check($uid);
     return ['bet' => $bet / 100, 'payout' => $payout / 100, 'mult' => $mult];
 }
 function balance(int $uid): float { return row('SELECT balance FROM users WHERE id=?', [$uid])['balance'] / 100; }
@@ -314,7 +315,7 @@ try {
         $new = [];
         if ($since >= 0) foreach (q('SELECT m.id mid, m.body, m.kind, u.* FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.receiver_id=? AND m.id>? ORDER BY m.id LIMIT 5', [$u['id'], $since]) as $r)
             $new[] = ['from' => public_user($r), 'body' => $r['body'], 'kind' => $r['kind']];
-        $out = ['unread' => (int)row('SELECT COUNT(*) n FROM messages WHERE receiver_id=? AND read_at IS NULL', [$u['id']])['n'], 'last' => $max, 'new' => $new, 'balance' => balance((int)$u['id']), 'gift' => gift_ready(user_row((int)$u['id']))]; break;
+        $out = ['unread' => (int)row('SELECT COUNT(*) n FROM messages WHERE receiver_id=? AND read_at IS NULL', [$u['id']])['n'], 'last' => $max, 'new' => $new, 'balance' => balance((int)$u['id']), 'tourWon' => (string)(row('SELECT day FROM tournaments WHERE winner_id=? AND day=?', [$u['id'], tour_period()[0]])['day'] ?? ''), 'gift' => gift_ready(user_row((int)$u['id']))]; break;
 
     default: $out = social_action($action) ?? extra_action($action);
     }

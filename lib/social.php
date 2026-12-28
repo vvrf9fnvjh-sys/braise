@@ -81,6 +81,8 @@ function trade_view(array $t, int $uid): array {
 function social_action(string $action): ?array {
     $u = me(); $id = (int)$u['id']; $in = body();
     switch ($action) {
+    case 'tournament': return ['tour' => tour_payload($id)];
+
     case 'missions': return ['missions' => mission_list($id)];
 
     case 'mission':
@@ -155,4 +157,43 @@ function social_action(string $action): ?array {
         });
     }
     return null;
+}
+
+/* ---------------- Tournoi : le premier à gagner la somme visée la remporte ---------------- */
+const TOUR_EVERY = 3;              // un nouveau tournoi tous les 3 jours
+const TOUR_GOAL = 1000000;         // 10 000 EUR à gagner aux jeux, et autant de récompense
+
+function migrate_tour(): void {
+    tx(function () {
+        if ((int)db()->query('PRAGMA user_version')->fetchColumn() >= 5) return;
+        db()->exec("CREATE TABLE tournaments(day TEXT PRIMARY KEY, winner_id INTEGER NOT NULL, won_at INTEGER NOT NULL);
+        PRAGMA user_version=5;");
+    });
+}
+/** Période en cours : [premier jour, début, fin]. */
+function tour_period(): array {
+    $n = intdiv(strtotime(date('Y-m-d', now()) . ' UTC'), 86400);
+    $day = gmdate('Y-m-d', ($n - $n % TOUR_EVERY) * 86400);
+    return [$day, strtotime("$day 00:00"), strtotime("$day 00:00 +" . TOUR_EVERY . ' days')];
+}
+/** Bénéfice aux jeux depuis le début du tournoi (les virements et bonus ne comptent pas). */
+function tour_profit(int $uid, int $start): int {
+    return (int)row('SELECT COALESCE(SUM(payout-amount),0) n FROM bets WHERE user_id=? AND created>=?', [$uid, $start])['n'];
+}
+/** Appelé à chaque pari réglé, dans la même transaction : un seul vainqueur possible. */
+function tour_check(int $uid): void {
+    [$day, $start] = tour_period();
+    if (row('SELECT 1 x FROM tournaments WHERE day=?', [$day]) || tour_profit($uid, $start) < TOUR_GOAL) return;
+    q('INSERT INTO tournaments VALUES(?,?,?)', [$day, $uid, now()]);
+    credit($uid, TOUR_GOAL);
+}
+function tour_payload(int $uid): array {
+    [$day, $start, $end] = tour_period();
+    $won = row('SELECT u.* FROM tournaments t JOIN users u ON u.id=t.winner_id WHERE t.day=?', [$day]);
+    $top = q('SELECT u.*, SUM(b.payout-b.amount) score FROM bets b JOIN users u ON u.id=b.user_id WHERE b.created>=? GROUP BY u.id HAVING score>0 ORDER BY score DESC LIMIT 3', [$start])->fetchAll();
+    $past = q('SELECT t.day, u.* FROM tournaments t JOIN users u ON u.id=t.winner_id WHERE t.day<? ORDER BY t.day DESC LIMIT 1', [$day])->fetch();
+    return ['day' => $day, 'goal' => TOUR_GOAL / 100, 'every' => TOUR_EVERY, 'in' => $end - now(), 'mine' => tour_profit($uid, $start) / 100,
+        'winner' => $won ? public_user($won) : null,
+        'top' => array_map(fn($r) => public_user($r) + ['score' => $r['score'] / 100], $top),
+        'last' => $past ? public_user($past) : null];
 }

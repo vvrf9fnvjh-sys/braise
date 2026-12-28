@@ -218,7 +218,7 @@ Object.assign(EN, {
   'Collectionnez': 'Collect', 'Créatures, armes, skins de cartes et objets de prestige, à garder ou à échanger.': 'Creatures, weapons, card skins and prestige items, to keep or trade.',
   'Remportez les tournois': 'Win tournaments', 'Soyez le premier à atteindre l’objectif pour empocher la somme.': 'Be the first to reach the target and take the money.',
   'Tout est fictif : aucun argent réel, ni à payer ni à gagner.': 'Everything is fictional: no real money to pay or to win.', 'J’ai déjà un compte': 'I already have an account',
-  'Tournoi tous les 3 jours : le premier à gagner 10 000 € aux jeux remporte 10 000 €.': 'A tournament every 3 days: the first to win 10,000 € at the games takes 10,000 €.',
+  'Tournoi tous les 3 jours, avec un objectif tiré au sort entre 500 € et 5 000 € : le premier à le gagner aux jeux remporte la même somme.': 'A tournament every 3 days, with a random target between 500 € and 5,000 €: the first to win it at the games takes the same amount.',
   'Tournoi': 'Tournament', 'Voir le tournoi': 'See the tournament', 'Vous gagnez !': 'You win!', 'a remporté ce tournoi': 'won this tournament',
   'Soyez le premier à gagner': 'Be the first to win', 'aux jeux : la somme est pour vous.': 'at the games: the amount is yours.', 'Votre progression': 'Your progress'
 });

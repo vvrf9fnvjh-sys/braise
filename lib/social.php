@@ -161,7 +161,8 @@ function social_action(string $action): ?array {
 
 /* ---------------- Tournoi : le premier à gagner la somme visée la remporte ---------------- */
 const TOUR_EVERY = 3;              // un nouveau tournoi tous les 3 jours
-const TOUR_GOAL = 1000000;         // 10 000 EUR à gagner aux jeux, et autant de récompense
+/** Objectif et récompense d'un tournoi, en centimes : tiré au sort entre 500 et 5 000 EUR, le même pour tous. */
+function tour_goal(string $day): int { return (1 + hexdec(substr(hash('sha256', "tournoi $day"), 0, 7)) % 10) * 50000; }
 
 function migrate_tour(): void {
     tx(function () {
@@ -183,16 +184,16 @@ function tour_profit(int $uid, int $start): int {
 /** Appelé à chaque pari réglé, dans la même transaction : un seul vainqueur possible. */
 function tour_check(int $uid): void {
     [$day, $start] = tour_period();
-    if (row('SELECT 1 x FROM tournaments WHERE day=?', [$day]) || tour_profit($uid, $start) < TOUR_GOAL) return;
+    if (row('SELECT 1 x FROM tournaments WHERE day=?', [$day]) || tour_profit($uid, $start) < tour_goal($day)) return;
     q('INSERT INTO tournaments VALUES(?,?,?)', [$day, $uid, now()]);
-    credit($uid, TOUR_GOAL);
+    credit($uid, tour_goal($day));
 }
 function tour_payload(int $uid): array {
     [$day, $start, $end] = tour_period();
     $won = row('SELECT u.* FROM tournaments t JOIN users u ON u.id=t.winner_id WHERE t.day=?', [$day]);
     $top = q('SELECT u.*, SUM(b.payout-b.amount) score FROM bets b JOIN users u ON u.id=b.user_id WHERE b.created>=? GROUP BY u.id HAVING score>0 ORDER BY score DESC LIMIT 3', [$start])->fetchAll();
     $past = q('SELECT t.day, u.* FROM tournaments t JOIN users u ON u.id=t.winner_id WHERE t.day<? ORDER BY t.day DESC LIMIT 1', [$day])->fetch();
-    return ['day' => $day, 'goal' => TOUR_GOAL / 100, 'every' => TOUR_EVERY, 'in' => $end - now(), 'mine' => tour_profit($uid, $start) / 100,
+    return ['day' => $day, 'goal' => tour_goal($day) / 100, 'every' => TOUR_EVERY, 'in' => $end - now(), 'mine' => tour_profit($uid, $start) / 100,
         'winner' => $won ? public_user($won) : null,
         'top' => array_map(fn($r) => public_user($r) + ['score' => $r['score'] / 100], $top),
         'last' => $past ? public_user($past) : null];

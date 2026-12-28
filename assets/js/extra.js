@@ -11,7 +11,8 @@ const CLUB = [['grattage', 'Ticket à gratter', 'Jusqu’à 500 fois la mise', '
   ['tirage', 'Grand tirage', '1 000 000 € chaque soir', 'games/keno', '#d7263d'], ['caisses', 'Caisses d’armes', 'Couteaux et gants', 'crate', '#4059ad'],
   ['boosters', 'Boosters', '48 créatures à collectionner', 'booster', '#8c52ff'], ['coffres', 'Skins de cartes', 'Habillez votre jeu', 'chest-or', '#0a84a8'],
   ['prestige', 'Prestige', 'Yachts, îles, couronne', 'couronne', '#c8862f'], ['encheres', 'Enchère du jour', 'Un objet unique', 'chateau', '#b0246f'],
-  ['argent', 'Virements', 'Envoyer ou demander', 'games/flip', '#13805c'], ['collection', 'Ma collection', 'Tout ce que vous possédez', 'chest-bois', '#44464b']];
+  ['argent', 'Virements', 'Envoyer ou demander', 'games/flip', '#13805c'],
+  ['amis', 'Amis', 'Retrouvez vos joueurs', 'creatures/m6', '#2f7bff'], ['echanges', 'Échanges', 'Offrir ou troquer', 'weapons/rouille-or-0', '#7b4dff'], ['collection', 'Ma collection', 'Tout ce que vous possédez', 'chest-bois', '#44464b']];
 const clubGrid = () => `<div class="club">${CLUB.map(([r, t, s, i, c]) => `<a class="ctile" href="#/${r}" style="--c:${c}"><img src="assets/img/${i.includes('/') ? i : 'items/' + i}.webp" alt="" loading="lazy"><b>${t}</b><small>${s}</small></a>`).join('')}</div>`;
 
 const dur = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${Math.max(0, s)} s`;
@@ -34,7 +35,7 @@ function thing(it, extra = '') {
   else if (it.kind === 'weapon') { d = c.weapons[it.ref]; if (d) art = art2d('weapons', it.ref.replaceAll('.', '-')); }
   else if (it.kind === 'skin') { d = c.skins[it.ref]; if (d) art = `<div class="two">${cardHTML(0, 'mini', 0, it.ref)}${cardHTML(null, 'mini', 0, it.ref)}</div>`; }
   else if (it.kind === 'prestige') { d = c.prestige[it.ref]; if (d) art = prestigeArt(d, it.ref); }
-  else if (it.kind === 'relic') { d = { name: it.ref, rarity: 'mythique' }; art = prestigeArt({ rarity: 'mythique', icon: 'gem' }); }
+  else if (it.kind === 'relic') { d = { name: it.ref, rarity: 'mythique' }; art = pic('gift'); }
   if (!d) return '';
   r = d.rarity;
   const name = d.type ? `${typeName(d.type)} ${d.name}` : d.name;
@@ -73,9 +74,9 @@ function every(ms, fn) { clearInterval(App.pageTimer); App.pageTimer = setInterv
 
 Object.assign(PAGES, {
   grattage(page) {
-    const T = [['braise', 'Étincelle', 5, '#c2410c'], ['brasier', 'Brasier', 25, '#7c3aed'], ['volcan', 'Volcan', 100, '#b45309']];
+    const T = [['braise', 'Allumette', 5, '#c2410c'], ['brasier', 'Brasier', 25, '#7c3aed'], ['volcan', 'Volcan', 100, '#b45309']];
     page.innerHTML = `${head('Ticket à gratter', 'Grattez les cases : trois montants identiques et vous gagnez ce montant.')}<div class="scratch"></div>
-      <div class="tickets">${T.map(([k, n, p, c]) => `<button class="ctile" data-ticket="${k}" style="--c:${c}">${pic('ticket')}<b>${n}</b><small>${money(p)}</small></button>`).join('')}</div>
+      <div class="tickets">${T.map(([k, n, p, c]) => `<button class="ctile tk-${k}" data-ticket="${k}" style="--c:${c}">${pic('ticket')}<b>${n}</b><small>${money(p)}</small></button>`).join('')}</div>
       <div class="box"><h3>Chances par ticket</h3><table class="tbl">${[[1, '18'], [2, '10'], [5, '4'], [10, '1,2'], [50, '0,2'], [500, '0,01']].map(([m, p]) => `<tr><td>×${m}</td><td>${p} %</td></tr>`).join('')}</table><p class="hint">Retour moyen : 85 %.</p></div>`;
     let busy = false;
     const buttons = () => $$('[data-ticket]', page);
@@ -96,7 +97,7 @@ Object.assign(PAGES, {
   club(page) { page.innerHTML = `<h2>Club</h2>${clubGrid()}`; },
 
   argent(page, to) {
-    page.innerHTML = `${head('Envoyer ou demander', 'La personne reçoit une notification. Il faut avoir joué 20 parties pour envoyer.')}
+    page.innerHTML = `${head('Virements', 'La personne reçoit une notification. Il faut avoir joué 20 parties pour envoyer.')}
       <div class="box"><div class="who"></div><label class="f">Montant (€)<input type="number" min="1" step="1" value="10" inputmode="decimal"></label>
       <button class="btn go" data-a="give">Envoyer</button><button class="btn" data-a="ask">Demander</button></div>`;
     let peer = null; playerSearch($('.who', page), u => peer = u, +to || 0);
@@ -201,7 +202,7 @@ Object.assign(PAGES, {
   caisses(page) {
     const c = App.catalog;
     page.innerHTML = `${head('Caisses d’armes', 'Objets de collection, sans valeur réelle. Vous pouvez les garder ou les revendre contre des euros fictifs.')}<div class="opening"></div>
-      ${Object.entries(c.cases).map(([k, box]) => `<div class="box">${pic('crate', 'hero-pic')}<h3>${box.name} · ${money(box.price / 100)}</h3>${oddsLine(box.odds)}
+      ${Object.entries(c.cases).map(([k, box]) => `<div class="box case-${k}">${pic('crate', 'hero-pic')}<h3>${box.name} · ${money(box.price / 100)}</h3>${oddsLine(box.odds)}
         <div class="peek">${box.items.map(ref => thing({ kind: 'weapon', ref })).join('')}</div><button class="btn go" data-open="${k}">Ouvrir pour ${money(box.price / 100)}</button></div>`).join('')}`;
     openBoxes(page, 'case', k => c.cases[k].items.map(ref => ({ kind: 'weapon', ref })));
   },
@@ -267,7 +268,7 @@ Object.assign(PAGES, {
         const a = await api('auction'); if (!page.isConnected) return; syncBalance(a.balance);
         const typed = $('.auc input', page)?.value;
         const lead = a.bidder?.id === App.me.id;
-        $('.auc', page).innerHTML = `<div class="box center">${prestigeArt({ rarity: 'mythique', icon: 'gem' })}<h2>${esc(a.name)}</h2><p class="hint">Fin dans ${dur(a.in)}</p>
+        $('.auc', page).innerHTML = `<div class="box center">${pic('gift', 'hero-pic')}<h2>${esc(a.name)}</h2><p class="hint">Fin dans ${dur(a.in)}</p>
           ${a.bidder ? `<div class="lr">${avatar(a.bidder)}<b>${esc(a.bidder.username)}<small>meilleure enchère</small></b><em>${money(a.bid)}</em></div>` : '<p>Aucune enchère pour l’instant.</p>'}
           ${lead ? '<p class="w">Vous menez l’enchère</p>' : `<label class="f">Votre enchère (€)<input type="number" min="${a.min}" value="${Math.max(a.min, +typed || 0)}" inputmode="decimal"></label><button class="btn go" data-bid>Enchérir</button>`}</div>
           <h3>Anciens vainqueurs</h3>${a.past.map(p => `<div class="lr">${avatar(p.user)}<b>${esc(p.name)}<small>${esc(p.user.username)}</small></b><em>${money(p.bid)}</em></div>`).join('') || '<p class="hint">Personne encore.</p>'}`;

@@ -273,3 +273,15 @@ input[type=range]{accent-color:var(--acc);width:100%}
 .cells{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:6px;padding:8px;height:100%}.cells div{display:grid;place-items:center;text-align:center;background:var(--bg2);border-radius:10px;font-weight:800;font-size:15px}
 .card9.open .cells .hit{background:var(--win);color:#04230f;animation:bump .5s}
 .card9 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;transition:opacity .4s}.card9 canvas.gone{opacity:0;pointer-events:none}
+
+/* ---------- Missions, badges, amis, échanges ---------- */
+.missions h3{margin-top:0}.mission{display:flex;align-items:center;gap:10px;margin:10px 0}.mission>div{flex:1;display:flex;flex-direction:column;gap:4px}
+.mission .bar{display:block;height:6px;border-radius:6px;background:#0006;overflow:hidden}.mission .bar i{display:block;height:100%;background:var(--acc)}.mission small{opacity:.6}.mission .btn{width:116px;flex:none;margin:0;padding-left:6px;padding-right:6px;white-space:nowrap}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.badge{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:10px 6px;border-radius:12px;background:var(--bg2);opacity:.35;filter:grayscale(1)}
+.badge.got{opacity:1;filter:none;box-shadow:inset 0 -3px 0 var(--c)}.badge .ic{width:30px;height:30px;color:var(--c)}.badge b{font-size:12px}.badge small{font-size:10px;opacity:.7}
+.badges.mini{margin:8px 0}.badges.mini:empty{display:none}.badges.mini .badge small{display:none}
+.ib.help{font-weight:900;font-size:17px;margin-left:auto}.ib.help+.fav{margin-left:0}
+#view,.page,.page .box,.pickers{min-width:0;max-width:100%}.picks{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;min-width:0;max-width:100%;contain:inline-size}.pickit{flex:0 0 112px;border-radius:12px;border:2px solid transparent;background:none;padding:0;color:inherit}.pickit .thing{height:100%}.pickit.on{border-color:var(--acc)}
+.trade .swap{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0}.trade .swap .thing{width:118px}
+.case-neon .hero-pic{filter:hue-rotate(190deg) saturate(2)}.case-abysse .hero-pic{filter:hue-rotate(100deg) saturate(1.7)}.case-royale .hero-pic{filter:sepia(1) saturate(2.6) brightness(1.1)}.case-rouille .hero-pic{filter:sepia(.7) hue-rotate(-20deg) saturate(1.8)}
+.tk-brasier .pic{filter:hue-rotate(-35deg) saturate(1.5)}.tk-volcan .pic{filter:hue-rotate(260deg) saturate(1.6)}

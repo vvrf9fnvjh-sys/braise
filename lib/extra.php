@@ -14,8 +14,12 @@ function now(): int { return time() + (int)getenv('BRAISE_NOW_OFFSET'); }   // d
 
 function migrate(): void {
     $v = (int)db()->query('PRAGMA user_version')->fetchColumn();
-    if ($v >= 3) return;
+    if ($v >= 4) return;
     if ($v < 2) migrate_club();
+    if ($v < 3) migrate_lang();
+    migrate_social();
+}
+function migrate_lang(): void {
     tx(function () {
         if ((int)db()->query('PRAGMA user_version')->fetchColumn() >= 3) return;
         // les comptes déjà créés restent en français ; les nouveaux choisissent

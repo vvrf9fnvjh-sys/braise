@@ -3,6 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/lib/core.php';
 require __DIR__ . '/lib/games.php';
 require __DIR__ . '/lib/extra.php';
+require __DIR__ . '/lib/social.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -45,8 +46,8 @@ function daily_info(array $u): array {
     return ['streak' => $streak, 'claimed' => $claimed, 'amount' => daily_amount($claimed ? $streak + 1 : $next) / 100,
             'days' => $days, 'resetIn' => strtotime('tomorrow') - time()];
 }
-/** 50 EUR chaque jour ; la flamme compte les jours d'affilée. */
-function daily_amount(int $day): int { return 5000; }
+/** 50 EUR par jour, 200 EUR tous les 7 jours d'affilée, 1 000 EUR tous les 30. */
+function daily_amount(int $day): int { return $day % 30 === 0 ? 100000 : ($day % 7 === 0 ? 20000 : 5000); }
 function me_payload(array $u): array {
     return public_user($u) + [
         'balance' => $u['balance'] / 100, 'wagered' => $u['wagered'] / 100, 'won' => $u['won'] / 100, 'bets' => (int)$u['bets_count'],
@@ -93,6 +94,7 @@ function leaderboard(string $scope, string $by, int $uid): array {
                  . "+COALESCE((SELECT SUM(bid) FROM auctions x WHERE x.bidder_id=u.id AND x.settled=0),0)";
         $expr = ['collection' => "COALESCE((SELECT SUM(value) FROM items i WHERE i.user_id=u.id),0)", 'fortune' => "u.balance+$locked", 'profit' => 'u.won-u.wagered', 'wagered' => 'u.wagered', 'mult' => 'u.best_mult'][$by] ?? "u.balance+$locked";
         $sql = "SELECT u.*, $expr AS score FROM users u";
+        if ($scope === 'friends') $sql .= " WHERE u.id=$uid OR u.id IN (SELECT friend_id FROM friends WHERE user_id=$uid)";
     }
     $rank = "SELECT *, RANK() OVER (ORDER BY score DESC) AS pos FROM ($sql)";
     $fmt = fn($r) => public_user($r) + ['pos' => (int)$r['pos'], 'score' => $by === 'mult' ? (float)$r['score'] : $r['score'] / 100];
@@ -120,8 +122,8 @@ try {
             $icon = in_array(str_in('icon'), ICONS, true) ? str_in('icon') : 'flame';
             $color = preg_match('/^#[0-9a-f]{6}$/i', str_in('color')) ? str_in('color') : '#ff7a1a';
             try {
-                q('INSERT INTO users(username,pass,balance,avatar_icon,avatar_color,created,last_seen,server_seed,client_seed,lang) VALUES(?,?,?,?,?,?,?,?,?,?)',
-                  [$name, password_hash($pass, PASSWORD_DEFAULT), START_BALANCE, $icon, $color, time(), time(), bin2hex(random_bytes(32)), bin2hex(random_bytes(8)), str_in('lang') === 'fr' ? 'fr' : 'en']);
+                q('INSERT INTO users(username,pass,balance,avatar_icon,avatar_color,created,last_seen,server_seed,client_seed,lang,last_gift) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+                  [$name, password_hash($pass, PASSWORD_DEFAULT), START_BALANCE, $icon, $color, time(), time(), bin2hex(random_bytes(32)), bin2hex(random_bytes(8)), str_in('lang') === 'fr' ? 'fr' : 'en', date('Y-m-d', now())]);
             } catch (PDOException $e) { fail("Ce nom d'utilisateur est déjà pris"); }
             $u = row('SELECT * FROM users WHERE username=?', [$name]);
         } else {
@@ -201,7 +203,7 @@ try {
         }); break;
 
     case 'leaderboard':
-        $u = me(); $scope = str_in('scope') === 'week' ? 'week' : 'global';
+        $u = me(); $scope = in_array(str_in('scope'), ['week', 'friends'], true) ? str_in('scope') : 'global';
         $by = in_array(str_in('by'), ['fortune','profit','wagered','mult','collection'], true) ? str_in('by') : ($scope === 'week' ? 'profit' : 'fortune');
         $out = leaderboard($scope, $by, (int)$u['id']); break;
 
@@ -269,7 +271,8 @@ try {
         me(); $p = row('SELECT * FROM users WHERE id=?', [(int)(body()['id'] ?? 0)]);
         if (!$p) fail('Joueur introuvable', 404);
         $out = ['user' => public_user($p) + ['wagered' => $p['wagered'] / 100, 'bets' => (int)$p['bets_count'],
-                'bestMult' => (float)$p['best_mult'], 'bestWin' => $p['best_win'] / 100, 'created' => (int)$p['created']]]; break;
+                'bestMult' => (float)$p['best_mult'], 'bestWin' => $p['best_win'] / 100, 'created' => (int)$p['created']],
+                'friend' => is_friend((int)$_SESSION['uid'], (int)$p['id']), 'badges' => badge_keys((int)$p['id'])]; break;
 
     case 'users':
         $u = me(); $s = str_replace(['%', '_'], ['\%', '\_'], str_in('q'));
@@ -292,7 +295,7 @@ try {
         $rows = q('SELECT * FROM (SELECT * FROM messages WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?) ORDER BY id DESC LIMIT 100) ORDER BY id',
                   [$u['id'], $peer['id'], $peer['id'], $u['id']])->fetchAll();
         $out = ['peer' => public_user($peer), 'messages' => array_map(fn($m) => ['id' => (int)$m['id'], 'mine' => $m['sender_id'] == $u['id'], 'kind' => $m['kind'], 'ref' => (int)$m['ref'],
-                'state' => $m['kind'] === 'request' ? (row('SELECT status FROM requests WHERE id=?', [$m['ref']])['status'] ?? '') : '',
+                'state' => $m['kind'] === 'request' ? (row('SELECT status FROM requests WHERE id=?', [$m['ref']])['status'] ?? '') : ($m['kind'] === 'trade' ? (row('SELECT status FROM trades WHERE id=?', [$m['ref']])['status'] ?? '') : ''),
                 'body' => $m['body'], 'at' => (int)$m['created'], 'read' => $m['read_at'] !== null], $rows)]; break;
 
     case 'send':
@@ -313,7 +316,7 @@ try {
             $new[] = ['from' => public_user($r), 'body' => $r['body'], 'kind' => $r['kind']];
         $out = ['unread' => (int)row('SELECT COUNT(*) n FROM messages WHERE receiver_id=? AND read_at IS NULL', [$u['id']])['n'], 'last' => $max, 'new' => $new, 'balance' => balance((int)$u['id']), 'gift' => gift_ready(user_row((int)$u['id']))]; break;
 
-    default: $out = extra_action($action);
+    default: $out = social_action($action) ?? extra_action($action);
     }
     echo json_encode(['ok' => true] + $out, JSON_UNESCAPED_UNICODE);
 } catch (ApiError $e) {

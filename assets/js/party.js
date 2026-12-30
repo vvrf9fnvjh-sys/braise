@@ -71,19 +71,6 @@ const shareButton = () => '<button class="btn ghost sharebtn" data-share>Partage
 function offerShare(root, game, mult, payout) { App.lastWin = { game, mult, payout }; if (!$('.sharebtn', root)) root.insertAdjacentHTML('beforeend', shareButton()); }
 document.addEventListener('click', e => { if (e.target.closest('[data-share]') && App.lastWin) shareWin(App.lastWin); });
 
-/* ---------- Coffre en 3D ---------- */
-async function chest3D(stage, color) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const face = n => `<i class="v3-${n}"></i>`;
-  stage.innerHTML = `<div class="vault" style="--k:${color}"><div class="glow"></div><div class="cube">${['cf', 'cb', 'cl', 'cr', 'cu'].map(face).join('')}<div class="lid">${['lf', 'lb', 'll', 'lx', 'lt'].map(face).join('')}</div></div></div>`;
-  const cube = $('.cube', stage), wait = ms => new Promise(r => setTimeout(r, ms));
-  [0, 350, 650, 900, 1100].forEach((t, i) => setTimeout(() => stage.isConnected && Sound.tone(180 + i * 60, .08, 'triangle', .05), t));
-  await cube.animate([{ transform: 'translateY(-160px) rotateX(-22deg) rotateY(-380deg) scale(.5)' }, { transform: 'translateY(0) rotateX(-22deg) rotateY(-32deg) scale(1)' }], { duration: 1200, easing: 'cubic-bezier(.2,.8,.3,1.15)', fill: 'forwards' }).finished.catch(() => {});
-  await cube.animate([0, 5, -6, 7, -7, 0].map(a => ({ transform: `rotateX(-22deg) rotateY(-32deg) rotateZ(${a}deg)` })), { duration: 420, fill: 'forwards' }).finished.catch(() => {});
-  $('.vault', stage)?.classList.add('open'); Sound.tone(520, .3, 'triangle', .07); Sound.tone(780, .4, 'sine', .06, .1);
-  await wait(750);
-}
-
 /* ---------- Pages ---------- */
 Object.assign(PAGES, {
   invite(page) {

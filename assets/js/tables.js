@@ -150,8 +150,7 @@ const pokerView = {
 
 /* ---------- Roulette ---------- */
 G.roulette = ctx => {
-  const RED = [1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
-  const ORDER = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+  const RED = WHEEL_RED, ORDER = WHEEL_ORDER;
   const bets = {}, undo = []; let chip = 1, turn = 0, ballTurn = 0;
   const col = n => n === 0 ? 'g' : RED.includes(n) ? 'r' : 'b';
   const cell = (k, label, area, cls = '') => `<button class="rc ${cls}" data-k="${k}" style="grid-area:${area}"><span>${label}</span><i></i></button>`;
@@ -163,16 +162,11 @@ G.roulette = ctx => {
     + outside.map(([k, l], i) => cell(k, l, `${2 + i * 2} / 1 / ${4 + i * 2} / 2`, 'out')).join('')
     + [['d1', '1ère 12'], ['d2', '2e 12'], ['d3', '3e 12']].map(([k, l], i) => cell(k, l, `${2 + i * 4} / 2 / ${6 + i * 4} / 3`, 'out')).join('')
     + [1, 2, 3].map(c => cell('c' + c, '2:1', `14 / ${c + 2}`, 'out col')).join('');
-  const pockets = ORDER.map((n, i) => {
-    const a = i * 360 / 37, rad = d => (d - 90) * Math.PI / 180, p = (r, d) => `${(100 + r * Math.cos(rad(d))).toFixed(2)},${(100 + r * Math.sin(rad(d))).toFixed(2)}`;
-    return `<path d="M${p(88, a)} A88,88 0 0 1 ${p(88, a + 360 / 37)} L${p(60, a + 360 / 37)} A60,60 0 0 0 ${p(60, a)}Z" class="${col(n)}"/><text transform="rotate(${a + 180 / 37} 100 100)" x="100" y="22">${n}</text>`;
-  }).join('');
   instant(ctx, {
     noBet: true, label: 'Lancer la bille',
     fields: `<div class="f">Valeur du jeton${chips([0.1, 0.5, 1, 5, 25, 100], 1)}</div>
       <p class="hint">Total sur le tapis : <b data-tot>0,00 €</b></p><div class="row"><button class="btn ghost" data-undo>Annuler</button><button class="btn ghost" data-x2>Doubler</button><button class="btn ghost" data-clear>Effacer</button></div>`,
-    stage: `<div class="roulette"><div class="rwood"><div class="wheelbox"><svg class="spin" viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" class="rim"/>${pockets}<circle cx="100" cy="100" r="60" class="cone"/><circle cx="100" cy="100" r="34" class="cone2"/>
-        <path d="M100 68v64M68 100h64" class="cross"/><circle cx="100" cy="100" r="9" class="knob"/></svg><div class="orbit"><i class="ball"></i></div></div><div class="hub">–</div></div>
+    stage: `<div class="roulette" style="${wheelVars(App.me.wheel)}"><div class="rwood"><div class="wheelbox">${wheelSVG(App.me.wheel, 'spin')}<div class="orbit"><i class="ball"></i></div></div><div class="hub">–</div></div>
       <div class="rtable">${layout}</div></div>`,
     params: () => ({ bets }),
     async animate(d) {

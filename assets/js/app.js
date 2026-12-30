@@ -12,7 +12,7 @@ const App = {
     const t0 = performance.now();
     (function f(t) { const k = Math.min(1, (t - t0) / 450); el.textContent = money(from + (to - from) * k); if (k < 1 && App.shownBalance === to) requestAnimationFrame(f); else el.textContent = money(App.shownBalance); })(t0);
   },
-  setMe(me) { this.me = me; this.serverBalance = me.balance; this.paintBalance(); this.paintChrome(); },
+  setMe(me) { this.me = me; this.serverBalance = me.balance; applyTheme(me.theme); this.paintBalance(); this.paintChrome(); },
   paintChrome() {
     const d = this.me.daily;
     const b = $('#daily'); if (b) { b.classList.toggle('ready', !d.claimed); $('span', b).textContent = d.streak; }
@@ -78,7 +78,7 @@ function bindPicker(root, sel, after) {
   });
 }
 function authScreen() {
-  clearInterval(App.pollTimer); leaveGame();
+  clearInterval(App.pollTimer); leaveGame(); applyTheme('');
   const app = $('#app'); app.hidden = false;
   let mode = invitedBy ? 'register' : 'login'; try { mode = sessionStorage.getItem('braise.mode') || mode; } catch { /* sans stockage */ } const pickOne = l => l[Math.floor(Math.random() * l.length)], sel = { icon: pickOne(AVATAR_ICONS.slice(1)), color: pickOne(AVATAR_COLORS) };
   let seen = false; try { seen = !!sessionStorage.getItem('braise.intro'); } catch { /* sans stockage */ }
@@ -125,7 +125,7 @@ function shell() {
   $('#app').hidden = false;
   $('#app').innerHTML = `
     <header><a href="#/" class="logo">${LOGO}<span>Braise</span></a>
-      <div class="wallet">${obj('pile')}<b id="bal"></b><small>fictif</small></div>
+      <div class="sh-wal"><div class="wallet">${obj('pile')}<b id="bal"></b><small>fictif</small></div><a href="#/style" class="ib sh-btn" aria-label="Personnaliser">${icon('brush')}</a></div>
       <div class="hright"><button id="snd" class="ib" aria-label="Son">${icon(Sound.on ? 'volume' : 'mute')}</button>
       <a href="#/bonus" id="daily" class="ib flamebtn" aria-label="Bonus quotidien">${icon('flame')}<span></span></a><a href="#/profil" id="meav" aria-label="Profil"></a></div></header>
     <aside>${SIDE.map(link).join('')}</aside>
@@ -164,8 +164,9 @@ function route() {
   leaveGame(); closeModal(); App.pending = 0; App.paintBalance();
   const [, name = '', arg = ''] = location.hash.split('/');
   const view = $('#view'); view.innerHTML = ''; const page = h('<div class="page"></div>'); view.append(page);
-  $$('aside a, nav.bottom a').forEach(a => a.classList.toggle('on', a.dataset.r === (name === 'jeu' ? 'jeux' : ['duels', 'duel', 'tirage', 'caisses', 'coffres', 'boosters', 'prestige', 'encheres', 'argent', 'collection', 'grattage', 'amis', 'echanges', 'direct', 'table', 'course', 'braquage', 'invite'].includes(name) ? 'club' : ['personnage', 'bloques'].includes(name) ? 'profil' : name)));
-  App.at = name;
+  $$('aside a, nav.bottom a').forEach(a => a.classList.toggle('on', a.dataset.r === (name === 'jeu' ? 'jeux' : ['duels', 'duel', 'tirage', 'caisses', 'coffres', 'boosters', 'prestige', 'encheres', 'argent', 'collection', 'grattage', 'amis', 'echanges', 'direct', 'table', 'course', 'braquage', 'invite', 'boutique', 'style'].includes(name) ? 'club' : ['personnage', 'bloques'].includes(name) ? 'profil' : name)));
+  if (name === 'style' && !['style', 'boutique', 'coffres'].includes(App.at)) App.styleBack = App.at === 'jeu' ? App.hash : `#/${App.at || ''}`;
+  App.at = name; App.hash = location.hash;
   (PAGES[name] || PAGES[''])(page, arg);
   App.paintChrome();
   const y = LISTS.includes(name) ? scrolls[name] || 0 : 0;
@@ -321,6 +322,7 @@ const PAGES = {
       <div class="game g-${id}" style="--g1:${g.c1};--g2:${g.c2}"><div class="panel"></div><div class="board"><div class="hist"></div><div class="stage"></div><div class="foot">Retour au joueur ${id === 'roulette' ? '97,3' : ['scarab', 'grimoire', 'samurai'].includes(id) ? '96' : '99'} % · <a href="#/equite">Équité vérifiable</a></div></div></div>`;
     bindFav(page);
     if (id === 'blackjack' || id === 'videopoker') page.insertAdjacentHTML('beforeend', `<a class="btn go livelink" href="#/${id === 'blackjack' ? 'table/blackjack' : 'direct'}">Jouer en direct à 4</a>`);
+    if (id === 'roulette' || g.cat === 'cartes') page.insertAdjacentHTML('beforeend', `<a class="btn ghost sh-skinlink" href="#/style/${id === 'roulette' ? 'roulette' : 'cartes'}">${id === 'roulette' ? 'Changer le skin de la roulette' : 'Changer mes cartes'}</a>`);
     App.ctx = makeContext(g, page);
     G[id](App.ctx);
   },
@@ -425,6 +427,7 @@ const PAGES = {
           <div class="lvl"><b>${l.name}</b><span class="bar"><i style="width:${l.pct}%"></i></span><small>${l.next ? `${money(l.rest)} à miser avant ${l.next}` : 'Niveau maximal'}</small></div></div>
         ${statGrid(u)}
         <section class="box"><h3>Langue du jeu</h3>${langPicker()}</section>
+        <section class="box"><h3>Personnaliser</h3><a class="btn go" href="#/style">Roulette, cartes et thème</a></section>
         <section class="box"><h3>Photo de profil</h3><label class="btn ghost">Choisir une photo<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label>${u.photo ? '<button class="btn" data-rotate>Tourner la photo</button>' : ''}</section>
         <section class="box"><h3>Ou une icône</h3>${avatarPicker(sel)}<button class="btn" data-save>Utiliser cette icône</button></section>
         <section class="box lookbox"><h3>Mon personnage</h3><a class="btn go" href="#/personnage">${u.myLook ? 'Modifier mon personnage' : 'Créer mon personnage'}</a></section>
@@ -434,7 +437,7 @@ const PAGES = {
         ${installed() ? '' : '<button class="btn links" data-install>Installer sur mon téléphone</button>'}
         <button class="btn ghost" data-out>Se déconnecter</button>`;
       $('[data-install]', page)?.addEventListener('click', install);
-      const box = $$('.box', page)[2];
+      const box = $('.picker', page).closest('.box');
       bindLang(page, l => api('lang', { lang: l }).catch(() => {})); bindPicker(box, sel);
       const saved = r => { App.setMe(r.me); toast('Profil mis à jour', 'ok'); draw(); };
       $('[type=file]', page).onchange = async e => {

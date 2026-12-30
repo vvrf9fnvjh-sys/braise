@@ -7,10 +7,10 @@ const RCOL = { commune: '#9aa7bd', peu: '#3ecf6b', rare: '#3f8cff', epique: '#b4
   bleu: '#4b7bff', violet: '#8c52ff', rose: '#e23fd0', rouge: '#ff3d4a', or: '#ffc531' };
 const TIERS = ['', 'Bronze', 'Argent', 'Or', 'Platine', 'Diamant', 'Légende'];
 
-const CLUB = [['course', 'Course de créatures', 'Une course par minute', 'creatures/m6', '#1f8a4d'], ['braquage', 'Braquage à 4', 'En équipe, salle par salle', 'chest-or', '#59668a'], ['invite', 'Inviter', '200 € chacun', 'gift', '#c2410c'],
+const CLUB = [['boutique', 'Boutique du pirate', 'Roulettes et thèmes', 'pirate', '#12464f'], ['course', 'Course de créatures', 'Une course par minute', 'creatures/m6', '#1f8a4d'], ['braquage', 'Braquage à 4', 'En équipe, salle par salle', 'chest-or', '#59668a'], ['invite', 'Inviter', '200 € chacun', 'gift', '#c2410c'],
   ['grattage', 'Ticket à gratter', 'Jusqu’à 500 fois la mise', 'ticket', '#c77b30'], ['direct', 'Tables en direct', 'Blackjack et poker à 4', 'games/blackjack', '#1fa463'],
   ['tirage', 'Grand tirage', '1 000 000 € chaque soir', 'games/keno', '#d7263d'], ['caisses', 'Caisses d’armes', 'Couteaux et gants', 'crate', '#4059ad'],
-  ['boosters', 'Boosters', '48 créatures à collectionner', 'booster', '#8c52ff'], ['coffres', 'Skins de cartes', 'Habillez votre jeu', 'chest-or', '#0a84a8'],
+  ['boosters', 'Boosters', '48 créatures à collectionner', 'booster', '#8c52ff'], ['coffres', 'Coffres de cartes', 'Habillez votre jeu', 'chest-or', '#0a84a8'],
   ['prestige', 'Prestige', 'Yachts, îles, couronne', 'couronne', '#c8862f'], ['encheres', 'Enchère du jour', 'Un objet unique', 'chateau', '#b0246f'],
   ['argent', 'Virements', 'Envoyer ou demander', 'games/flip', '#13805c'],
   ['amis', 'Amis', 'Retrouvez vos joueurs', 'creatures/m6', '#2f7bff'], ['echanges', 'Échanges', 'Offrir ou troquer', 'weapons/rouille-or-0', '#7b4dff'], ['collection', 'Ma collection', 'Tout ce que vous possédez', 'chest-bois', '#44464b']];
@@ -36,6 +36,8 @@ function thing(it, extra = '') {
   else if (it.kind === 'weapon') { d = c.weapons[it.ref]; if (d) art = art2d('weapons', it.ref.replaceAll('.', '-')); }
   else if (it.kind === 'skin') { d = c.skins[it.ref]; if (d) art = `<div class="two">${cardHTML(0, 'mini', 0, it.ref)}${cardHTML(null, 'mini', 0, it.ref)}</div>`; }
   else if (it.kind === 'prestige') { d = c.prestige[it.ref]; if (d) art = prestigeArt(d, it.ref); }
+  else if (it.kind === 'wheel') { d = c.wheels[it.ref]; if (d) art = wheelPreview(it.ref); }
+  else if (it.kind === 'theme') { d = c.themes[it.ref]; if (d) art = themePreview(it.ref); }
   else if (it.kind === 'relic') { d = { name: it.ref, rarity: 'mythique' }; art = pic('gift'); }
   if (!d) return '';
   r = d.rarity;
@@ -222,7 +224,7 @@ Object.assign(PAGES, {
     openBoxes(page, 'chest', k => Object.keys(c.skins).filter(ref => c.chests[k].odds[c.skins[ref].rarity]).map(ref => ({ kind: 'skin', ref })), mine);
     page.addEventListener('click', async e => {
       const b = e.target.closest('[data-equip]'); if (!b) return;
-      try { const r = await api('equip', { ref: App.me.skin === b.dataset.equip ? '' : b.dataset.equip }); App.setMe(r.me); Sound.click(); mine(); } catch (err) { oops(err); }
+      try { const r = await api('equip', { ref: App.me.skin === b.dataset.equip ? '' : b.dataset.equip }); App.setMe(r.me); Sound.click(); if (b.closest('.won')) b.textContent = App.me.skin === b.dataset.equip ? 'Équipé (retirer)' : 'Équiper'; mine(); } catch (err) { oops(err); }
     });
     mine();
   },
@@ -291,7 +293,7 @@ Object.assign(PAGES, {
         const sec = (t, k, extra) => by(k).length ? `<h3>${t}</h3><div class="inv">${by(k).map(i => thing(i, extra?.(i) || '')).join('')}</div>` : '';
         $('.xcol', page).innerHTML = sec('Objets uniques', 'relic') + sec('Prestige', 'prestige')
           + sec('Armes, couteaux et gants', 'weapon', i => `<button class="btn" data-sell="${i.id}">Vendre ${money(i.value)}</button>`)
-          + sec('Skins de cartes', 'skin') + sec('Créatures', 'creature') || '<p class="empty">Votre collection est vide.</p>';
+          + sec('Skins de cartes', 'skin') + sec('Roulettes', 'wheel') + sec('Thèmes', 'theme') + sec('Créatures', 'creature') || '<p class="empty">Votre collection est vide.</p>';
       } catch (e) { oops(e); }
     };
     page.onclick = async e => {
@@ -344,10 +346,10 @@ function openBoxes(page, type, pool, after) {
     try {
       const r = await api('open', { type, key: b.dataset.open });
       syncBalance(r.balance); window.scrollTo({ top: 0, behavior: 'smooth' });
-      if (type !== 'booster') await chest3D(stage, type === 'case' ? '#4059ad' : ({ bois: '#8a5227', argent: '#8f9bb3', or: '#c8862f' })[b.dataset.open] || '#7b4dff');
+      if (type !== 'booster') await chest3D(stage, type === 'case' ? 'arme' : b.dataset.open, type === 'case' ? '#ffd45c' : RCOL[App.catalog.skins[r.got[0].ref].rarity]);
       if (type === 'case') { await reel(stage, pool(b.dataset.open), r.got[0]); }
       if (!page.isConnected) return;
-      const won = r.got.map((g, i) => `<div class="wpop" style="animation-delay:${i * (type === 'booster' ? 320 : 0)}ms">${thing(g, g.new ? '<small class="new">Nouveau</small>' : type === 'case' ? `<button class="btn" data-sell="${g.id}">Vendre ${money(g.value)}</button>` : '<small>Doublon</small>')}</div>`).join('');
+      const won = r.got.map((g, i) => `<div class="wpop" style="animation-delay:${i * (type === 'booster' ? 320 : 0)}ms">${thing(g, g.new ? '<small class="new">Nouveau</small>' + (type === 'chest' ? `<button class="btn go" data-equip="${g.ref}">Équiper</button>` : '') : type === 'case' ? `<button class="btn" data-sell="${g.id}">Vendre ${money(g.value)}</button>` : '<small>Doublon</small>')}</div>`).join('');
       stage.insertAdjacentHTML(type === 'booster' ? 'afterbegin' : 'beforeend', `<div class="won n${r.got.length}">${won}</div>`);
       if (type === 'booster') $$('.won', stage).slice(1).forEach(x => x.remove());
       Sound.win(); burst(stage, 40); after?.();

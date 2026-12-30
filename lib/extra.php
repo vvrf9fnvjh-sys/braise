@@ -14,13 +14,14 @@ function now(): int { return time() + (int)getenv('BRAISE_NOW_OFFSET'); }   // d
 
 function migrate(): void {
     $v = (int)db()->query('PRAGMA user_version')->fetchColumn();
-    if ($v >= 7) return;
+    if ($v >= 8) return;
     if ($v < 2) migrate_club();
     if ($v < 3) migrate_lang();
     if ($v < 4) migrate_social();
     if ($v < 5) migrate_tour();
     if ($v < 6) migrate_tables();
-    migrate_party();
+    if ($v < 7) migrate_party();
+    migrate_shop();
 }
 function migrate_lang(): void {
     tx(function () {
@@ -152,7 +153,7 @@ function catalog(): array {
     $prestige = [];
     foreach ($rawP as $k => $v) $prestige[$k] = array_combine(['name','rarity','price','stock','icon'], $v);
 
-    return $c = compact('creatures', 'skins', 'chests', 'boosters', 'cases', 'weapons', 'prestige');
+    return $c = compact('creatures', 'skins', 'chests', 'boosters', 'cases', 'weapons', 'prestige') + shop_catalog();
 }
 
 /* ---------------- Cadeau de 200 € tous les deux jours, tickets à gratter ---------------- */

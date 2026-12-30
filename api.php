@@ -6,6 +6,7 @@ require __DIR__ . '/lib/extra.php';
 require __DIR__ . '/lib/social.php';
 require __DIR__ . '/lib/tables.php';
 require __DIR__ . '/lib/party.php';
+require __DIR__ . '/lib/shop.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -53,7 +54,7 @@ function daily_amount(int $day): int { return $day % 30 === 0 ? 100000 : ($day %
 function me_payload(array $u): array {
     return public_user($u) + [
         'balance' => $u['balance'] / 100, 'wagered' => $u['wagered'] / 100, 'won' => $u['won'] / 100, 'bets' => (int)$u['bets_count'],
-        'bestMult' => (float)$u['best_mult'], 'bestWin' => $u['best_win'] / 100, 'created' => (int)$u['created'], 'daily' => daily_info($u), 'skin' => $u['skin'], 'lang' => $u['lang'], 'gift' => gift_ready($u), 'hasCode' => $u['recovery'] !== '', 'myLook' => $u['look'], 'looks' => LOOKS, 'refillIn' => max(0, (int)$u['last_refill'] + 3600 - now()),
+        'bestMult' => (float)$u['best_mult'], 'bestWin' => $u['best_win'] / 100, 'created' => (int)$u['created'], 'daily' => daily_info($u), 'skin' => $u['skin'], 'wheel' => $u['wheel'], 'theme' => $u['theme'], 'lang' => $u['lang'], 'gift' => gift_ready($u), 'hasCode' => $u['recovery'] !== '', 'myLook' => $u['look'], 'looks' => LOOKS, 'refillIn' => max(0, (int)$u['last_refill'] + 3600 - now()),
     ];
 }
 function me(): array {
@@ -335,7 +336,7 @@ try {
             $new[] = ['from' => public_user($r), 'body' => $r['body'], 'kind' => $r['kind']];
         $out = ['unread' => (int)row('SELECT COUNT(*) n FROM messages WHERE receiver_id=? AND read_at IS NULL', [$u['id']])['n'], 'last' => $max, 'new' => $new, 'balance' => balance((int)$u['id']), 'tourWon' => (string)(row('SELECT day FROM tournaments WHERE winner_id=? AND day=?', [$u['id'], tour_period()[0]])['day'] ?? ''), 'gift' => gift_ready(user_row((int)$u['id']))]; break;
 
-    default: $out = table_action($action) ?? party_action($action) ?? social_action($action) ?? extra_action($action);
+    default: $out = table_action($action) ?? party_action($action) ?? shop_action($action) ?? social_action($action) ?? extra_action($action);
     }
     echo json_encode(['ok' => true] + $out, JSON_UNESCAPED_UNICODE);
 } catch (ApiError $e) {

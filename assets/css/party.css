@@ -11,16 +11,6 @@ svg.hen{width:62px!important;height:62px!important}svg.car{width:84px!important;
 .maker{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:12px}.big2d{width:180px;height:180px;border-radius:50%;box-shadow:0 0 0 4px #ffffff1a,0 14px 30px #0008}
 .parts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0 16px}.parts button{position:relative;padding:4px;border-radius:50%;aspect-ratio:1;border:3px solid #ffffff14;background:#0003}.parts .on{border-color:var(--acc)}.parts button:disabled .me2d{filter:grayscale(1) brightness(.5)}
 .parts small{position:absolute;left:0;right:0;bottom:4px;font-size:11px;font-weight:800;color:#ffd58a;text-shadow:0 1px 3px #000}
-/* Coffre 3D */
-.vault{position:relative;height:230px;display:grid;place-items:center;perspective:700px;overflow:hidden}.cube{position:relative;width:120px;height:80px;transform-style:preserve-3d;margin-top:60px}
-.cube i{position:absolute;display:block;background:linear-gradient(160deg,color-mix(in srgb,var(--k) 85%,#fff),color-mix(in srgb,var(--k) 60%,#000));border:5px solid #e5b14b;box-shadow:inset 0 0 18px #0007;box-sizing:border-box}
-.cube .v3-cf,.cube .v3-cb{width:120px;height:80px}.cube .v3-cf{transform:translateZ(40px)}.cube .v3-cb{transform:rotateY(180deg) translateZ(40px)}.cube .v3-cl,.cube .v3-cr{width:80px;height:80px;left:20px}.cube .v3-cl{transform:rotateY(-90deg) translateZ(60px)}.cube .v3-cr{transform:rotateY(90deg) translateZ(60px)}
-.cube .v3-cu{width:120px;height:80px;transform:rotateX(90deg) translateZ(38px);background:radial-gradient(#fff6c9,#ffb52e 60%,#8a4b08)}
-.lid{position:absolute;left:0;bottom:100%;width:120px;height:30px;transform-style:preserve-3d;transform-origin:50% 100% -40px;transition:transform .55s cubic-bezier(.3,1.5,.5,1)}
-.cube .v3-lf,.cube .v3-lb{width:120px;height:30px}.cube .v3-lf{transform:translateZ(40px)}.cube .v3-lb{transform:rotateY(180deg) translateZ(40px)}.cube .v3-ll{width:80px}.cube .v3-ll,.cube .v3-lx{width:80px;height:30px;left:20px;padding:0;margin:0;border-radius:0}.cube .v3-ll{transform:rotateY(-90deg) translateZ(60px)}.cube .v3-lx{transform:rotateY(90deg) translateZ(60px)}
-.cube .v3-lt{width:120px;height:80px;top:-25px;transform:rotateX(90deg) translateZ(15px)}.cube .v3-lf:after{content:"";position:absolute;left:50%;top:9px;width:22px;height:26px;margin-left:-11px;border-radius:5px;background:#ffd76a;box-shadow:0 2px 4px #0008}
-.glow{position:absolute;left:50%;bottom:70px;width:220px;height:200px;margin-left:-110px;opacity:0;transform:scaleY(.2);transform-origin:50% 100%;background:linear-gradient(0deg,#ffe28acc,#ffe28a00);clip-path:polygon(32% 100%,68% 100%,100% 0,0 0);transition:.5s}
-.vault.open .lid{transform:rotateX(112deg)}.vault.open .glow{opacity:1;transform:none}
 /* Course */
 .rstate{display:flex;justify-content:space-between;align-items:center;font-size:18px;margin-bottom:10px;min-height:26px}.rstate span{font-weight:800;color:#ffc53d}
 .turf{background:linear-gradient(#2f8a4a,#1c5a30);border-radius:18px;padding:8px;box-shadow:inset 0 0 0 3px #ffffff1c,0 10px 26px #0006}

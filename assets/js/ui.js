@@ -3,13 +3,14 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const money = v => v.toLocaleString(LANG === 'en' ? 'en-GB' : 'fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+const money = v => v.toLocaleString(LANG === 'en' ? 'en-GB' : 'fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\u202f/g, '\u00a0') + ' €';
 const fx = (v, d = 2) => v.toLocaleString(LANG === 'en' ? 'en-GB' : 'fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }) + '×';
 function h(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 
 /* Icônes SVG (tracés sur une grille 24) */
 const P = {
-  flame: 'M12 2c1 4 7 6 7 12a7 7 0 1 1-14 0c0-3 2-4 2-6 2 1 3 2 3 4 1-2 3-5 2-10z',
+  flame: 'M13.200 1.500c.6 3.200-1 4.900-2.700 6.800C8.200 10.700 5.500 12.700 5.500 16a6.700 6.700 0 0 0 13.400.2c0-2.600-1.200-4.600-2.500-6.300-.3 1.400-1 2.300-2 2.800.6-4.200.3-8.200-1.200-11.200z',
+  de: 'M12 1.500l8.700 5L12 11.500l-8.700-5zm0 3.600a1.900 1.300 0 1 0 0 2.700 1.900 1.300 0 0 0 0-2.700zM2.500 8l8.700 5v9.500l-8.700-5zm2.200 3.300v2.300l1.700 1V12.300zm3.300 5v2.300l1.700 1v-2.300zM21.500 8v9.500l-8.700 5V13zm-3.500 4.700v2.500l-1.900 1.100v-2.500z',
   crown: 'M3 7l5 4 4-7 4 7 5-4-2 12H5z',
   gem: 'M6 3h12l4 6-10 12L2 9z',
   star: 'M12 2l3 6.5 7 .8-5.200 4.800 1.400 7L12 17.600 5.800 21.100l1.400-7L2 9.300l7-.8z',
@@ -57,6 +58,14 @@ const P = {
 };
 const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${P[n] || P.star}"/></svg>`;
 
+/* Logo : un dé dont les faces rougeoient comme une braise. */
+const LOGO = `<svg class="brandmark" viewBox="0 0 48 52" aria-hidden="true"><path d="M24 2 45 14 24 26 3 14Z" fill="#ffd27a"/><path d="M3 14 24 26v24L3 38Z" fill="#ff8a1f"/><path d="M45 14 24 26v24l21-12Z" fill="#c2310f"/>
+  <path d="M24 2 45 14v24L24 50 3 38V14Z" fill="none" stroke="#fff3d6" stroke-opacity=".35"/><ellipse cx="24" cy="14" rx="5" ry="3" fill="#7a1a06"/>
+  <g fill="#fff3d6"><ellipse cx="9" cy="24" rx="2.600" ry="3.600" transform="rotate(-20 9 24)"/><ellipse cx="18" cy="40" rx="2.600" ry="3.600" transform="rotate(-20 18 40)"/><ellipse cx="39.500" cy="22.500" rx="2.500" ry="3.500" transform="rotate(20 39.500 22.500)"/><ellipse cx="34.500" cy="32" rx="2.500" ry="3.500" transform="rotate(20 34.500 32)"/><ellipse cx="29.500" cy="41.500" rx="2.500" ry="3.500" transform="rotate(20 29.500 41.500)"/></g></svg>`;
+const brand = big => `<div class="logo ${big ? 'big' : ''}">${LOGO}<span>Braise</span></div>`;
+/* Objets en image (planches découpées) */
+const obj = (name, cls = '') => `<img class="obj ${cls}" src="assets/img/objets/${name}.webp" alt="" draggable="false">`;
+
 const AVATAR_ICONS = ['flame','crown','gem','star','bolt','skull','rocket','clover','shield','moon','spade','dice'];
 const AVATAR_COLORS = ['#ff7a1a','#ff4d6d','#b86bff','#5b8cff','#22c7e8','#21d07a','#f5c542','#8c9bb5'];
 function avatar(u, size = 36) {
@@ -71,7 +80,7 @@ function cardHTML(c, cls = '', delay = 0, skin) {
   const key = skin ?? (typeof App !== 'undefined' ? App.me?.skin : ''), k = key && App.catalog?.skins[key];
   const style = `animation-delay:${delay}ms` + (k ? `;--pb:${k.bg};--pi:${k.ink};--pr:${k.red};--pe:${k.edge};--p1:${k.b1};--p2:${k.b2}` : '');
   if (k) cls += ' sk';
-  if (c === null) return `<div class="pc back ${cls}" style="${style}">${icon('flame')}</div>`;
+  if (c === null) return `<div class="pc back ${cls}" style="${style}">${icon('de')}</div>`;
   const s = Math.floor(c / 13);
   return `<div class="pc ${s === 1 || s === 2 ? 'red' : ''} ${cls}" style="${style}"><b>${RANKS[c % 13]}</b>${icon(SUITS[s])}</div>`;
 }

@@ -1,0 +1,61 @@
+/* Police Outfit (SIL Open Font License, voir outfit-LICENSE.txt) */
+@font-face{font-family:Outfit;src:url(outfit.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0020-007E,U+00A1-024F,U+2010-2027,U+20AC,U+2212}
+html,body{font-family:Outfit,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{background:radial-gradient(90% 420px at 50% -80px,#3a1d12,#0000),radial-gradient(70% 500px at 100% 60%,#1c2550,#0000),var(--bg);background-attachment:fixed}
+h1,h2,h3{letter-spacing:-.3px}h3{font-size:18px;font-weight:800}
+.obj{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;pointer-events:none}
+
+/* ---------- Logo ---------- */
+.logo .brandmark{width:28px;height:30px;filter:drop-shadow(0 0 9px #ff7a1a88)}.logo.big .brandmark{width:54px;height:58px;animation:ember 2.4s infinite alternate}
+.logo.big span{background:linear-gradient(180deg,#fff,#ffd9a8);-webkit-background-clip:text;background-clip:text;color:transparent}
+@keyframes ember{from{filter:drop-shadow(0 0 6px #ff7a1a66)}to{filter:drop-shadow(0 0 20px #ff7a1acc)}}
+
+/* ---------- Barre du haut et du bas ---------- */
+header{background:#141a27e6;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid #ffffff12}
+.wallet{border:1px solid #ffc53d44;background:linear-gradient(#0e1320,#161d2c);border-radius:30px}.wallet .obj{width:22px;height:22px}
+.ib{border-radius:12px;border:1px solid #ffffff10}
+@media(max-width:860px){.wallet small{display:inline;font-size:9px;letter-spacing:.4px}
+  nav.bottom{background:#141a27f2;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid #ffffff12}
+  nav.bottom a.on:before{content:"";position:absolute;top:0;width:26px;height:3px;border-radius:0 0 4px 4px;background:var(--acc);box-shadow:0 0 10px var(--acc)}}
+
+/* ---------- Surfaces et boutons ---------- */
+.box{border:1px solid #ffffff0f;background:linear-gradient(180deg,#202940,#181f2e);border-radius:18px;box-shadow:0 8px 24px #0004}
+.btn{border-radius:13px}.btn:not(.go):not(.cash):not(.ghost){box-shadow:inset 0 1px 0 #ffffff14}
+.btn.go{background:linear-gradient(180deg,#ffc45a,#ff7a1a);box-shadow:0 4px 0 #a94800,0 10px 22px #ff7a1a33,inset 0 1px 0 #fff8;font-weight:800}
+.sheet{border:1px solid #ffffff14;border-radius:22px;background:linear-gradient(180deg,#232d45,#171e2d);box-shadow:0 24px 60px #000c}
+.mission .bar i,.lvl .bar i{background:linear-gradient(90deg,#ff7a1a,#ffc53d)}
+.auth.intro li .obj{width:44px;height:44px;flex:none}.auth.intro li{align-items:center;border:1px solid #ffffff10}
+
+/* ---------- Accueil ---------- */
+.hero{border-radius:22px;background:radial-gradient(90% 130% at 90% 10%,#ff9a3d,#b23a0c 45%,#3b1022);box-shadow:0 14px 34px #0006,inset 0 1px 0 #fff3;min-height:190px;display:flex;align-items:center}
+.hero h1{font-size:28px;font-weight:900}
+.float{position:absolute!important;inset:0;z-index:0!important;pointer-events:none}.float .obj{position:absolute;filter:drop-shadow(0 10px 12px #0008);animation:bob 3.6s ease-in-out infinite alternate}
+.f1{width:92px!important;height:92px!important;right:18px;top:20px}.f2{width:64px!important;height:64px!important;right:92px;bottom:10px;animation-delay:-1.2s!important}.f3{width:44px!important;height:44px!important;right:16px;bottom:26px;animation-delay:-2s!important}.f4{width:58px!important;height:58px!important;right:112px;top:10px;rotate:35deg;animation-delay:-.6s!important}
+@keyframes bob{from{transform:translateY(-5px) rotate(-3deg)}to{transform:translateY(6px) rotate(4deg)}}
+@media(max-width:860px){.hero p{max-width:58%}.hero .btn{max-width:62%}}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.duo .hall{margin:0;padding:14px 8px;border-width:4px;flex-flow:column;justify-content:center;color:var(--txt);min-height:132px}.duo .hall b{font-size:15px}.duo .hall b,.duo .hall small{width:auto}
+.duo .cup{background:radial-gradient(circle at 50% 0,#8a5a12,#2f1a07)}.duo .cup .ic{width:46px;height:46px;color:#ffcf4d;filter:drop-shadow(0 4px 8px #000a)}.fanned{display:flex;margin-bottom:4px}
+.gc{border-radius:16px;box-shadow:0 6px 16px #0006,inset 0 0 0 1px #ffffff22}.gc:active{transform:scale(.96)}.gc b{font-weight:800;letter-spacing:.2px}
+.ctile{border:1px solid #ffffff12;border-radius:18px}
+
+/* ---------- Jeux : objets réels ---------- */
+.limbo .ship{width:110px;height:110px;margin:0 auto;filter:drop-shadow(0 0 18px #ff7a1a88)}
+.drill .bit .obj{width:86px;height:86px;margin:auto}.bit.spin .obj{animation:shake .08s infinite}
+.gem{background:radial-gradient(circle at 50% 35%,#2f3b57,#131a28);border:1px solid #ffffff14;padding:7px}.gem span{display:block;width:100%;height:100%;transition:opacity .3s}.gem .match .obj{filter:drop-shadow(0 0 9px #fffc)}
+.tile .obj{width:46px;height:46px;border-radius:8px;object-fit:cover}
+.fr .obj{width:62%;height:auto;aspect-ratio:1}.flip.pk .fr{gap:3px;padding:3px}.flip.pk .fr .obj{width:72%}.flip.pk .fr b{font-size:12px}.flip.pk .fr small{font-size:8px;line-height:1.1}
+.sym .obj{width:78%;height:78%}.sym .ic{filter:drop-shadow(0 3px 3px #000a)}.reel{background:linear-gradient(#05080d,#1b2334 50%,#05080d)}.slot{background:linear-gradient(#3a2a12,#1c1308);box-shadow:0 10px 26px #0009,inset 0 0 0 2px #d8a94a66}.tbl .obj{display:inline-block;width:26px;height:26px;vertical-align:middle}
+.mt{border-radius:12px;background:linear-gradient(160deg,#4a5876,#2f3a53);box-shadow:0 5px 0 #1d2536,inset 0 1px 0 #ffffff2e;padding:0}
+.mt.gem{background:radial-gradient(circle,#1d4a44,#0b1018);padding:12%;border:0}.mt.bomb{padding:8%}.mt.boom{padding:0;background:radial-gradient(circle,#7a2a10,#2a0d12)}.mt.boom .obj{transform:scale(1.25)}
+.trow button{display:grid;place-items:center;padding:3px}.trow button .obj{height:32px}
+.lane{background:linear-gradient(90deg,#343c4e,#3f4860 50%,#343c4e)}.lane.start{background:linear-gradient(#3f8a4c,#25552e)}.hen{width:68px!important;height:68px!important;color:inherit}.car{width:92px!important;height:92px!important}
+.balloon{background:none;border-radius:0;width:120px;height:170px;position:relative}.balloon .obj{position:absolute;inset:0;transform:scale(1.02)}.balloon span{position:relative;margin-top:-52px;font-size:19px;text-shadow:0 2px 6px #000a}
+.balloon.safe{background:none}.balloon.safe .obj{filter:hue-rotate(125deg) brightness(1.15)}.balloon.popped .obj{opacity:0}.balloon.popped span{margin:0}
+.hole span{left:8%;width:84%;height:84%;bottom:-90%;background:none;border-radius:0}.hole span:before{display:none}.hole span .obj{object-position:bottom}.hole.up span{bottom:10%}
+.coin{width:190px;height:190px}.face .obj{filter:drop-shadow(0 8px 10px #0009)}.face,.face.tail{background:none;border:0}.trail span,.trail span.tails{background:none}
+.hand{width:122px;height:122px;background:radial-gradient(circle at 50% 30%,#33405e,#141b2a);border:2px solid #ffffff1c;overflow:hidden;padding:10px 10px 0}.hand .obj{object-position:bottom}[data-house] .obj{transform:scaleX(-1)}[data-pick] .obj{display:inline-block;width:34px;height:34px}
+.sq.snake .obj{width:80%;height:80%}.sq{border:1px solid #ffffff12}
+.hist{position:relative;z-index:1}.huge{font-weight:900;text-shadow:0 4px 18px #0009}
+.nozzle{display:none}.pump{justify-content:flex-end;padding-bottom:24px}
+.crash .huge{inset:9% auto auto 17%;font-size:clamp(38px,11vw,72px)}
+.casino .board .slot{background:#0003;box-shadow:none;padding:0}

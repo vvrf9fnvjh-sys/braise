@@ -206,7 +206,7 @@ async function countUp(el, to, ms) {
     k < 1 ? requestAnimationFrame(f) : done();
   })(t0));
 }
-G.limbo = ctx => targetGame(ctx, '<div class="limbo">' + icon('rocket', 'ship') + '<div class="huge">1,00×</div></div>', async d => {
+G.limbo = ctx => targetGame(ctx, '<div class="limbo">' + obj('fusee', 'ship') + '<div class="huge">1,00×</div></div>', async d => {
   const n = $('.huge', ctx.stage), s = $('.ship', ctx.stage); n.className = 'huge';
   s.classList.remove('fly'); void s.offsetWidth; s.classList.add('fly');
   await countUp(n, d.result, 600); n.classList.add(d.win ? 'w' : 'l', 'bump');
@@ -221,7 +221,7 @@ G.slide = ctx => targetGame(ctx, '<div class="slide"><div class="needle"></div><
   for (let i = 0; i < 16; i++) { await sleep(60 + i * 9); Sound.tick(); }
   await sleep(300); t.classList.add('hit');
 });
-G.drill = ctx => targetGame(ctx, '<div class="drill"><div class="huge">1,00×</div><div class="shaft"><div class="bit">' + icon('drill') + '</div><div class="goal">Objectif</div></div></div>', async d => {
+G.drill = ctx => targetGame(ctx, '<div class="drill"><div class="huge">1,00×</div><div class="shaft"><div class="bit">' + obj('foreuse') + '</div><div class="goal">Objectif</div></div></div>', async d => {
   const n = $('.huge', ctx.stage), bit = $('.bit', ctx.stage), goal = $('.goal', ctx.stage);
   const depth = m => Math.min(1, Math.log(m) / Math.log(d.target * 1.6)) * 78;
   goal.style.top = depth(d.target) + 14 + '%'; n.className = 'huge';
@@ -253,7 +253,8 @@ G.plinko = ctx => {
       const pos = b.path.slice(0, row).reduce((a, c) => a + c, 0);
       const x0 = k.x(row, pos), x1 = row < n ? k.x(row + 1, pos + b.path[row]) : x0;
       const x = x0 + (x1 - x0) * f, y = k.top + (row - 1) * k.vh + k.vh * f - Math.sin(f * Math.PI) * k.vh * .45;
-      g.fillStyle = '#ff7a1a'; g.shadowColor = '#ff7a1a'; g.shadowBlur = 12; g.beginPath(); g.arc(x, y, Math.max(4, k.gap * .2), 0, 7); g.fill(); g.shadowBlur = 0;
+      const R = Math.max(5, k.gap * .22), shine = g.createRadialGradient(x - R * .35, y - R * .4, R * .1, x, y, R); shine.addColorStop(0, '#fff6d8'); shine.addColorStop(.4, '#ffc23d'); shine.addColorStop(1, '#a45a00');
+      g.fillStyle = shine; g.shadowColor = '#ffb13d'; g.shadowBlur = 12; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); g.shadowBlur = 0;
       return true;
     });
     raf = ctx.alive ? requestAnimationFrame(frame) : null;
@@ -380,14 +381,14 @@ G.baccarat = ctx => instant(ctx, {
 });
 
 /* ---- Diamonds ---- */
-const GEMS = ['#ff4d6d','#ff9f1c','#f5e663','#4ade80','#22d3ee','#5b8cff','#c77dff'];
+const GEMS = ['rubis', 'orange', 'topaze', 'emeraude', 'aigue', 'saphir', 'amethyste'];
 const COMBOS = [['five','5 identiques'],['four','4 identiques'],['full','Full'],['three','Brelan'],['twopair','Deux paires'],['pair','Paire'],['none','Rien']];
 G.diamonds = ctx => instant(ctx, {
   stage: `<div class="diam"><div class="gems">${'<div class="gem"></div>'.repeat(5)}</div><div class="paylist">${COMBOS.map(([k, t]) => `<div data-c="${k}"><span>${t}</span><b>${fx(ctx.cfg.diamonds[k])}</b></div>`).join('')}</div></div>`,
   async animate(d) {
     const els = $$('.gem', ctx.stage); els.forEach(e => e.innerHTML = ''); $$('[data-c]', ctx.stage).forEach(e => e.classList.remove('on'));
     const count = d.gems.reduce((m, x) => (m[x] = (m[x] || 0) + 1, m), {});
-    for (let i = 0; i < 5; i++) { els[i].innerHTML = `<span style="color:${GEMS[d.gems[i]]}" class="${count[d.gems[i]] > 1 ? 'match' : ''}">${icon('gem')}</span>`; Sound.tone(400 + i * 90, .08); await sleep(160); }
+    for (let i = 0; i < 5; i++) { els[i].innerHTML = `<span class="${count[d.gems[i]] > 1 ? 'match' : 'solo'}">${obj(GEMS[d.gems[i]])}</span>`; Sound.tone(400 + i * 90, .08); await sleep(160); }
     $(`[data-c="${d.combo}"]`, ctx.stage).classList.add('on');
   }
 });
@@ -421,7 +422,7 @@ G.darts = ctx => {
 /* ---- Cases ---- */
 const tier = m => m >= 10 ? 't4' : m >= 2 ? 't3' : m >= 1 ? 't2' : 't1';
 G.cases = ctx => {
-  const tile = m => `<div class="tile ${tier(m)}">${icon('box')}<b>${fx(m)}</b></div>`;
+  const tile = m => `<div class="tile ${tier(m)}"><img class="obj" src="assets/img/items/${{ t1: 'crate', t2: 'chest-bois', t3: 'chest-argent', t4: 'chest-or' }[tier(m)]}.webp" alt=""><b>${fx(m)}</b></div>`;
   const preview = () => { const t = ctx.cfg.cases[ctx.val('difficulty')]; $('.strip', ctx.stage).innerHTML = [...t.mults, ...t.mults].map(tile).join('');
     $('.legend', ctx.stage).innerHTML = t.mults.map((m, i) => `<span>${fx(m)} <small>${t.weights[i]} %</small></span>`).join(''); $('.strip', ctx.stage).style.transform = 'none'; };
   instant(ctx, {
@@ -442,11 +443,11 @@ G.cases = ctx => {
 };
 
 /* ---- Tarot / Packs ---- */
-const ARCANA = ['moon', 'star', 'crown', 'skull', 'flame', 'gem'];
+const ARCANA = ['crane', 'face', 'pile', 'oeuf', 'amethyste', 'diamant'], PACK = ['crane', 'topaze', 'emeraude', 'saphir', 'amethyste', 'diamant'];
 function flipCards(ctx, n, cls, content) {
   const box = $('.flips', ctx.stage);
   return async d => {
-    box.innerHTML = `<div class="flip ${cls}"><div class="in"><div class="bk">${icon('flame')}</div><div class="fr"></div></div></div>`.repeat(n);
+    box.innerHTML = `<div class="flip ${cls}"><div class="in"><div class="bk">${icon('de')}</div><div class="fr"></div></div></div>`.repeat(n);
     await sleep(120);
     for (let i = 0; i < n; i++) {
       const [c, html] = content(d.cards[i]), el = box.children[i];
@@ -454,16 +455,16 @@ function flipCards(ctx, n, cls, content) {
     }
   };
 }
-const faceDown = (n, cls) => `<div class="flips">${`<div class="flip ${cls}"><div class="in"><div class="bk">${icon('flame')}</div><div class="fr"></div></div></div>`.repeat(n)}</div>`;
+const faceDown = (n, cls) => `<div class="flips">${`<div class="flip ${cls}"><div class="in"><div class="bk">${icon('de')}</div><div class="fr"></div></div></div>`.repeat(n)}</div>`;
 G.tarot = ctx => instant(ctx, {
   fields: fSelect('difficulty', 'Difficulté', DIFF, 'medium') + '<p class="hint">Les trois cartes se multiplient entre elles.</p>', label: 'Tirer les cartes',
   stage: faceDown(3, 'tar'), params: () => ({ difficulty: ctx.val('difficulty') }),
-  animate: (d) => flipCards(ctx, 3, 'tar', i => { const m = ctx.cfg.tarot[ctx.val('difficulty')].mults[i]; return [tier(m), icon(ARCANA[i % 6]) + `<b>${fx(m)}</b>`]; })(d)
+  animate: (d) => flipCards(ctx, 3, 'tar', i => { const m = ctx.cfg.tarot[ctx.val('difficulty')].mults[i]; return [tier(m), obj(ARCANA[i % 6]) + `<b>${fx(m)}</b>`]; })(d)
 });
 G.packs = ctx => instant(ctx, {
   fields: '<p class="hint">Cinq cartes par paquet. Les valeurs s’additionnent : commune, rare, épique, légendaire.</p>', label: 'Ouvrir un paquet',
   stage: faceDown(5, 'pk'),
-  animate: d => flipCards(ctx, 5, 'pk', i => { const m = ctx.cfg.packs.mults[i]; return ['r' + i, icon(ARCANA[i % 6]) + `<small>${['Vide','Commune','Peu commune','Rare','Épique','Légendaire'][i]}</small><b>${fx(m)}</b>`]; })(d)
+  animate: d => flipCards(ctx, 5, 'pk', i => { const m = ctx.cfg.packs.mults[i]; return ['r' + i, obj(PACK[i % 6]) + `<small>${['Vide','Commune','Peu commune','Rare','Épique','Légendaire'][i]}</small><b>${fx(m)}</b>`]; })(d)
 });
 
 /* ---- Bars ---- */
@@ -486,13 +487,13 @@ G.bars = ctx => {
 
 /* ---- Machines à sous ---- */
 const SLOT_SKINS = {
-  scarab: [['shield','#f5c542','Scarabée'],['crown','#ffb703','Pharaon'],['star','#fb8500','Soleil'],['gem','#22d3ee','Lapis'],['moon','#c77dff','Lune'],['diamond','#4ade80','Émeraude'],['flame','#ff7a1a','Torche'],['coin','#d4a017','Pièce']],
-  grimoire: [['star','#f5c542','Sceau'],['skull','#e5e7eb','Crâne'],['moon','#c77dff','Lune'],['flame','#ff7a1a','Flamme'],['gem','#22d3ee','Cristal'],['clover','#4ade80','Herbe'],['drop','#5b8cff','Potion'],['bolt','#ffd166','Foudre']],
-  samurai: [['bolt','#22d3ee','Lame'],['shield','#5b8cff','Armure'],['crown','#f5c542','Casque'],['flame','#ff4d6d','Lanterne'],['moon','#e5e7eb','Lune'],['clover','#4ade80','Bambou'],['diamond','#c77dff','Jade'],['coin','#d4a017','Pièce']]
+  scarab: [['shield','#f5c542','Scarabée'],['crown','#ffb703','Pharaon'],['star','#fb8500','Soleil'],['gem','#22d3ee','Lapis','saphir'],['moon','#c77dff','Lune'],['diamond','#4ade80','Émeraude','emeraude'],['flame','#ff7a1a','Torche'],['coin','#d4a017','Pièce','pile']],
+  grimoire: [['star','#f5c542','Sceau'],['skull','#e5e7eb','Crâne','crane'],['moon','#c77dff','Lune'],['flame','#ff7a1a','Flamme'],['gem','#22d3ee','Cristal','aigue'],['clover','#4ade80','Herbe'],['drop','#5b8cff','Potion'],['bolt','#ffd166','Foudre']],
+  samurai: [['bolt','#22d3ee','Lame'],['shield','#5b8cff','Armure'],['crown','#f5c542','Casque'],['flame','#ff4d6d','Lanterne'],['moon','#e5e7eb','Lune'],['clover','#4ade80','Bambou'],['diamond','#c77dff','Jade','emeraude'],['coin','#d4a017','Pièce','pile']]
 };
 function slot(ctx) {
   const skin = SLOT_SKINS[ctx.game.id], cfg = ctx.cfg.slots[ctx.game.id];
-  const sym = i => `<div class="sym" style="color:${skin[i][1]}">${icon(skin[i][0])}${i === 0 ? '<small>JOKER</small>' : ''}</div>`;
+  const sym = i => `<div class="sym" style="color:${skin[i][1]}">${skin[i][3] ? obj(skin[i][3]) : icon(skin[i][0])}${i === 0 ? '<small>JOKER</small>' : ''}</div>`;
   const rnd = () => sym(Math.floor(Math.random() * 8));
   instant(ctx, {
     label: 'Tourner',
@@ -512,7 +513,7 @@ function slot(ctx) {
     }
   });
   ctx.on('[data-pay]', 'click', () => modal(`<h3>Table des gains (multiple de la mise totale)</h3><table class="tbl"><tr><th>Symbole</th><th>×3</th><th>×4</th><th>×5</th></tr>
-    ${skin.map((s, i) => `<tr><td style="color:${s[1]}">${icon(s[0])} ${s[2]}${i === 0 ? ' (joker)' : ''}</td>${[3, 4, 5].map(n => `<td>${fx(cfg.pay[i][n] / 10)}</td>`).join('')}</tr>`).join('')}</table>`));
+    ${skin.map((s, i) => `<tr><td style="color:${s[1]}">${s[3] ? obj(s[3]) : icon(s[0])} ${s[2]}${i === 0 ? ' (joker)' : ''}</td>${[3, 4, 5].map(n => `<td>${fx(cfg.pay[i][n] / 10)}</td>`).join('')}</tr>`).join('')}</table>`));
 }
 G.scarab = G.grimoire = G.samurai = slot;
 
@@ -527,7 +528,7 @@ G.mines = ctx => {
       $$('.mt', ctx.stage).forEach((t, i) => {
         const open = r?.open.includes(i), bomb = r?.over && r.bombs.includes(i);
         const cls = 'mt' + (bomb ? ' bomb' + (open ? ' boom' : ' dim') : open ? ' gem' : r?.over ? ' gem dim' : '');
-        if (t.className !== cls) { t.className = cls; t.innerHTML = bomb ? icon('bomb') : cls.includes('gem') ? icon('gem') : ''; if (open) Sound.tone(bomb ? 90 : 600 + r.open.length * 30, .12, bomb ? 'sawtooth' : 'sine'); }
+        if (t.className !== cls) { t.className = cls; t.innerHTML = bomb ? obj(open ? 'explosion' : 'bombe') : cls.includes('gem') ? obj('diamant') : ''; if (open) Sound.tone(bomb ? 90 : 600 + r.open.length * 30, .12, bomb ? 'sawtooth' : 'sine'); }
       });
       $('[data-next]', ctx.panel).textContent = r && !r.over ? `Multiplicateur actuel : ${r.steps ? fx(r.mult) : '1,00×'}` : '';
     }
@@ -551,8 +552,8 @@ G.tower = ctx => {
         return `<div class="trow ${active ? 'active' : ''}"><small>${fx(Math.floor(99 * (cols / safe) ** (row + 1)) / 100)}</small>${Array.from({ length: cols }, (_, c) => {
           const picked = r?.picks[row] === c, good = r?.safe?.[row]?.includes(c);
           let cls = '', ic = '';
-          if (r?.over) { if (good) { cls = 'egg' + (picked ? '' : ' dim'); ic = icon('egg'); } else { cls = 'bad' + (picked ? '' : ' dim'); ic = icon('skull'); } }
-          else if (picked) { cls = 'egg'; ic = icon('egg'); }
+          if (r?.over) { if (good) { cls = 'egg' + (picked ? '' : ' dim'); ic = obj('oeuf'); } else { cls = 'bad' + (picked ? '' : ' dim'); ic = obj('crane'); } }
+          else if (picked) { cls = 'egg'; ic = obj('oeuf'); }
           return `<button class="${cls}" data-cell="${c}" ${active ? '' : 'disabled'}>${ic}</button>`;
         }).join('')}</div>`;
       }).join('');
@@ -573,8 +574,8 @@ G.chicken = ctx => {
     params: () => ({ difficulty: ctx.val('difficulty') }),
     draw(r) {
       const d = r ? r.difficulty : ctx.val('difficulty'), pos = r ? r.steps : 0, dead = r?.over && !r.won, road = $('.road', ctx.stage);
-      road.innerHTML = `<div class="lane start ${pos === 0 ? 'here' : ''}">${pos === 0 ? icon('bird', 'hen') : ''}</div>` + mults(d).map((m, i) =>
-        `<div class="lane ${i < pos ? 'done' : ''} ${i === pos - 1 ? 'here' : ''} ${dead && i === pos - 1 ? 'dead' : ''}"><span>${fx(m)}</span>${i === pos - 1 ? (dead ? icon('car', 'car') : icon('bird', 'hen')) : ''}</div>`).join('');
+      road.innerHTML = `<div class="lane start ${pos === 0 ? 'here' : ''}">${pos === 0 ? obj('poule', 'hen') : ''}</div>` + mults(d).map((m, i) =>
+        `<div class="lane ${i < pos ? 'done' : ''} ${i === pos - 1 ? 'here' : ''} ${dead && i === pos - 1 ? 'dead' : ''}"><span>${fx(m)}</span>${i === pos - 1 ? (dead ? obj('voiture', 'car') : obj('poule', 'hen')) : ''}</div>`).join('');
       const here = $('.here', road); if (here) road.scrollTo({ left: here.offsetLeft - road.clientWidth / 3, behavior: 'smooth' });
       $('[data-step]', ctx.panel).hidden = !r || r.over;
       if (pos) Sound.tone(dead ? 90 : 400 + pos * 40, .15, dead ? 'sawtooth' : 'triangle');
@@ -590,7 +591,7 @@ G.pump = ctx => {
   let ap;
   ap = rounds(ctx, {
     fields: fSelect('difficulty', 'Difficulté', DIFF, 'medium'),
-    stage: '<div class="pump"><div class="balloon"><span>1,00×</span></div><div class="nozzle"></div></div>',
+    stage: '<div class="pump"><div class="balloon">' + obj('ballon') + '<span>1,00×</span></div><div class="nozzle"></div></div>',
     extra: '<button class="btn" data-step hidden>Gonfler</button>',
     params: () => ({ difficulty: ctx.val('difficulty') }),
     draw(r) {
@@ -610,7 +611,7 @@ G.moles = ctx => {
   let ap;
   ap = rounds(ctx, {
     fields: fSelect('moles', 'Taupes cachées (sur 7 trous)', [1,2,3,4,5,6].map(v => [v, v]), 4) + '<p class="hint">Touchez un trou occupé pour avancer.</p>',
-    stage: `<div class="moles">${Array.from({ length: 7 }, (_, i) => `<button class="hole" data-cell="${i}"><span></span></button>`).join('')}</div><div class="slotmsg"></div>`,
+    stage: `<div class="moles">${Array.from({ length: 7 }, (_, i) => `<button class="hole" data-cell="${i}"><span>${obj('taupe')}</span></button>`).join('')}</div><div class="slotmsg"></div>`,
     params: () => ({ moles: +ctx.val('moles') }),
     draw(r, fresh) {
       $$('.hole', ctx.stage).forEach((hole, i) => {
@@ -628,12 +629,12 @@ G.moles = ctx => {
 G.flip = ctx => {
   let ap, turns = 0;
   ap = rounds(ctx, {
-    stage: '<div class="coinbox"><div class="coin"><div class="face">' + icon('flame') + '<small>Pile</small></div><div class="face tail">' + icon('moon') + '<small>Face</small></div></div><div class="slotmsg"></div><div class="trail"></div></div>',
+    stage: '<div class="coinbox"><div class="coin"><div class="face">' + obj('pile') + '</div><div class="face tail">' + obj('face') + '</div></div><div class="slotmsg"></div><div class="trail"></div></div>',
     extra: '<button class="btn" data-pick="heads" hidden>Pile (flamme)</button><button class="btn" data-pick="tails" hidden>Face (lune)</button>',
     draw(r) {
       $$('[data-pick]', ctx.panel).forEach(b => b.hidden = !r || r.over);
       if (r?.last) { turns += 4; $('.coin', ctx.stage).style.transform = `rotateY(${turns * 360 + (r.last === 'tails' ? 180 : 0)}deg)`; Sound.tone(800, .3, 'triangle'); }
-      $('.trail', ctx.stage).innerHTML = (r?.history || []).slice(-10).map(x => `<span class="${x}">${icon(x === 'heads' ? 'flame' : 'moon')}</span>`).join('');
+      $('.trail', ctx.stage).innerHTML = (r?.history || []).slice(-10).map(x => `<span class="${x}">${obj(x === 'heads' ? 'pile' : 'face')}</span>`).join('');
       $('.slotmsg', ctx.stage).textContent = !r ? 'Placez votre mise' : r.over && !r.won ? 'Perdu' : r.steps ? `Série de ${r.steps} : ${fx(r.mult)}` : 'Pile ou face ?';
     }
   });
@@ -643,8 +644,8 @@ G.flip = ctx => {
 /* ---- Pierre feuille ciseaux ---- */
 G.rps = ctx => {
   const names = { rock: 'Pierre', paper: 'Feuille', scissors: 'Ciseaux' };
-  const art = { rock: '<path d="M6 10l3-4 5 0 5 3 1 6-4 4H8l-4-4z"/>', paper: '<path d="M6 3h9l4 4v14H6z"/>', scissors: '<path d="M5 4l7 8 7-8-4 11a3 3 0 1 1-3 1 3 3 0 1 1-3-1z"/>' };
-  const svg = k => k ? `<svg class="ic" viewBox="0 0 24 24" fill="currentColor">${art[k]}</svg>` : '<b>?</b>';
+  const art = { rock: 'pierre', paper: 'feuille', scissors: 'ciseaux' };
+  const svg = k => k ? obj(art[k]) : '<b>?</b>';
   let ap;
   ap = rounds(ctx, {
     stage: '<div class="rps"><div><div class="hand" data-you></div><small>Vous</small></div><em>contre</em><div><div class="hand" data-house></div><small>Maison</small></div></div><div class="slotmsg"></div>',
@@ -698,7 +699,7 @@ G.snakes = ctx => {
       const t = ctx.cfg.snakes[r ? r.difficulty : ctx.val('difficulty')], pos = r?.pos ? r.pos - 1 : 0;
       $('.board4', ctx.stage).innerHTML = spots.map(([y, x], i) => {
         const sum = i + 1, m = i ? t[sum] : null;
-        return `<div style="grid-area:${y}/${x}" class="sq ${i === 0 ? 'go' : m === 0 ? 'snake' : ''} ${i === pos ? 'here' : ''}">${i === 0 ? 'Départ' : m === 0 ? icon('snake') : fx(m)}<small>${i ? sum : ''}</small></div>`;
+        return `<div style="grid-area:${y}/${x}" class="sq ${i === 0 ? 'go' : m === 0 ? 'snake' : ''} ${i === pos ? 'here' : ''}">${i === 0 ? 'Départ' : m === 0 ? obj('serpent') : fx(m)}<small>${i ? sum : ''}</small></div>`;
       }).join('') + `<div class="mid"><div class="dicepair">${(r?.dice || [1, 1]).map(d => `<span class="d d${d} bump">${'<i></i>'.repeat(d)}</span>`).join('')}</div><b>${r && r.steps ? fx(r.mult) : '1,00×'}</b></div>`;
       $('[data-step]', ctx.panel).hidden = !r || r.over;
       if (r?.dice) Sound.tone(r.over && !r.won ? 90 : 500, .18);
@@ -760,20 +761,22 @@ G.videopoker = ctx => {
 /* ---- Crash ---- */
 G.crash = ctx => {
   let ap, raf = 0, poll = 0, t0 = 0, round = null;
-  const K = 0.15;
+  const K = 0.15, ship = new Image(), boom = new Image(); ship.src = 'assets/img/objets/fusee.webp'; boom.src = 'assets/img/objets/explosion.webp';
   const stop = () => { cancelAnimationFrame(raf); clearInterval(poll); raf = poll = 0; };
   function curve(mult, color) {
     const c = $('canvas', ctx.stage).getContext('2d'), W = 700, H = 420;
     const T = Math.log(mult) / K, tMax = Math.max(8, T * 1.15), mMax = Math.max(2, mult * 1.2);
-    const X = t => 46 + t / tMax * (W - 70), Y = m => H - 30 - (m - 1) / (mMax - 1) * (H - 60);
+    const X = t => 60 + t / tMax * (W - 84), Y = m => H - 30 - (m - 1) / (mMax - 1) * (H - 60);
     c.clearRect(0, 0, W, H);
-    c.strokeStyle = '#2b3447'; c.fillStyle = '#8c9bb5'; c.font = '12px system-ui'; c.lineWidth = 1;
-    for (let i = 0; i <= 4; i++) { const m = 1 + (mMax - 1) * i / 4; c.beginPath(); c.moveTo(46, Y(m)); c.lineTo(W - 20, Y(m)); c.stroke(); c.fillText(m.toFixed(1) + '×', 6, Y(m) + 4); }
+    c.strokeStyle = '#2b3447'; c.fillStyle = '#8c9bb5'; c.font = '600 18px Outfit, system-ui'; c.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) { const m = 1 + (mMax - 1) * i / 4; c.beginPath(); c.moveTo(60, Y(m)); c.lineTo(W - 20, Y(m)); c.stroke(); c.fillText(m.toFixed(1) + '×', 6, Y(m) + 4); }
     c.beginPath(); c.moveTo(X(0), Y(1));
     for (let i = 1; i <= 60; i++) { const t = T * i / 60; c.lineTo(X(t), Y(Math.exp(K * t))); }
     c.strokeStyle = color; c.lineWidth = 5; c.stroke();
     c.lineTo(X(T), Y(1)); c.closePath(); c.fillStyle = color + '2e'; c.fill();
-    c.beginPath(); c.arc(X(T), Y(mult), 9, 0, 7); c.fillStyle = '#fff'; c.shadowColor = color; c.shadowBlur = 20; c.fill(); c.shadowBlur = 0;
+    const dead = color === '#ff4d6d', pic = dead ? boom : ship, size = dead ? 130 : 92;
+    const back = Math.max(0, T - .25), angle = T > .3 ? Math.atan2(X(T) - X(back), Y(Math.exp(K * back)) - Y(mult)) : Math.PI / 4;
+    if (pic.complete && pic.naturalWidth) { c.save(); c.translate(Math.min(X(T), W - 50), Math.max(Y(mult), 50)); if (!dead) c.rotate(angle); c.drawImage(pic, -size / 2, -size / 2, size, size); c.restore(); }
   }
   function tick() {
     if (!ctx.alive) return stop();
@@ -800,7 +803,7 @@ G.crash = ctx => {
           const end = r.won ? r.mult : r.point;
           curve(Math.max(1.0001, end), r.won ? '#21d07a' : '#ff4d6d'); big.textContent = fx(end); big.className = 'huge bump ' + (r.won ? 'w' : 'l');
           if (r.won) $('.crash', ctx.stage).dataset.info = `La fusée aurait explosé à ${fx(r.point)}`; else delete $('.crash', ctx.stage).dataset.info;
-        } else { curve(1.0001, '#ff7a1a'); }
+        } else { curve(1.0001, '#ff7a1a'); ship.onload = () => { if (!round) curve(1.0001, '#ff7a1a'); }; }
       }
     }
   });

@@ -168,10 +168,10 @@ Object.assign(EN, {
 /* ---------- But du jeu, avant la création du compte ---------- */
 function introScreen(done) {
   const app = $('#app'); app.hidden = false;
-  app.innerHTML = `<div class="auth intro"><div class="logo big">${icon('flame', 'flame')}<span>Braise</span></div><h2>Le but du jeu</h2>
+  app.innerHTML = `<div class="auth intro">${brand(true)}<h2>Le but du jeu</h2>
     <p>Gagnez le plus d’argent fictif possible et collectionnez des objets rares.</p>
-    <ul><li>${icon('coin')}<span><b>Faites fortune</b>Vous démarrez avec 100 €. Jouez, réclamez vos bonus et grimpez au classement mondial.</span></li>
-    <li>${icon('gem')}<span><b>Collectionnez</b>Créatures, armes, skins de cartes et objets de prestige, à garder ou à échanger.</span></li>
+    <ul><li>${obj('pile')}<span><b>Faites fortune</b>Vous démarrez avec 100 €. Jouez, réclamez vos bonus et grimpez au classement mondial.</span></li>
+    <li>${obj('diamant')}<span><b>Collectionnez</b>Créatures, armes, skins de cartes et objets de prestige, à garder ou à échanger.</span></li>
     <li>${icon('trophy')}<span><b>Remportez les tournois</b>Soyez le premier à atteindre l’objectif pour empocher la somme.</span></li></ul>
     <p class="hint">Tout est fictif : aucun argent réel, ni à payer ni à gagner.</p>${langPicker()}
     <button class="btn go" data-intro="register">Créer mon compte</button><button class="btn ghost" data-intro="login">J’ai déjà un compte</button></div>`;

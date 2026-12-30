@@ -42,7 +42,7 @@ async function install() {
 function splash() {
   const s = $('#splash');
   s.innerHTML = `<div class="sp">
-    <div class="logo big">${icon('flame', 'flame')}<span>Braise</span></div>
+    ${brand(true)}
     <div class="warn"><h2>Ceci est un jeu fictif</h2>
       <p>Tout l’argent affiché est <b>virtuel</b>. Aucun dépôt, aucun retrait, aucun gain réel. Les euros de ce jeu n’ont aucune valeur.</p>
       <p>Jeu de divertissement réservé aux personnes majeures. Les casinos réels font perdre de l’argent sur la durée.</p></div>
@@ -74,11 +74,11 @@ function bindPicker(root, sel, after) {
 function authScreen() {
   clearInterval(App.pollTimer); leaveGame();
   const app = $('#app'); app.hidden = false;
-  let mode = 'login'; try { mode = sessionStorage.getItem('braise.mode') || 'login'; } catch { /* sans stockage */ } const sel = { icon: 'flame', color: '#ff7a1a' };
+  let mode = 'login'; try { mode = sessionStorage.getItem('braise.mode') || 'login'; } catch { /* sans stockage */ } const pickOne = l => l[Math.floor(Math.random() * l.length)], sel = { icon: pickOne(AVATAR_ICONS.slice(1)), color: pickOne(AVATAR_COLORS) };
   let seen = false; try { seen = !!sessionStorage.getItem('braise.intro'); } catch { /* sans stockage */ }
   const draw = () => {
     if (!seen) return introScreen(choice => { seen = true; mode = choice; try { sessionStorage.setItem('braise.intro', '1'); } catch { /* sans stockage */ } draw(); window.scrollTo(0, 0); });
-    app.innerHTML = `<div class="auth"><div class="logo big">${icon('flame', 'flame')}<span>Braise</span></div><p class="tag">Casino fictif — argent virtuel uniquement</p>
+    app.innerHTML = `<div class="auth">${brand(true)}<p class="tag">Casino fictif — argent virtuel uniquement</p>
       <form><div class="seg"><button type="button" data-mode="login" class="${mode === 'login' ? 'on' : ''}">Connexion</button><button type="button" data-mode="register" class="${mode === 'register' ? 'on' : ''}">Inscription</button></div>
       <label class="f">Nom d’utilisateur<input name="username" required minlength="3" maxlength="16" autocomplete="username" autocapitalize="none"></label>
       <label class="f">Mot de passe<input name="password" type="password" required minlength="6" maxlength="72" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}"></label>
@@ -107,8 +107,8 @@ const link = ([r, t, i]) => `<a href="#/${r}" data-r="${r}">${icon(i)}<span>${t}
 function shell() {
   $('#app').hidden = false;
   $('#app').innerHTML = `
-    <header><a href="#/" class="logo">${icon('flame', 'flame')}<span>Braise</span></a>
-      <div class="wallet">${icon('wallet')}<b id="bal"></b><small>fictif</small></div>
+    <header><a href="#/" class="logo">${LOGO}<span>Braise</span></a>
+      <div class="wallet">${obj('pile')}<b id="bal"></b><small>fictif</small></div>
       <div class="hright"><button id="snd" class="ib" aria-label="Son">${icon(Sound.on ? 'volume' : 'mute')}</button>
       <a href="#/bonus" id="daily" class="ib flamebtn" aria-label="Bonus quotidien">${icon('flame')}<span></span></a><a href="#/profil" id="meav" aria-label="Profil"></a></div></header>
     <aside>${SIDE.map(link).join('')}</aside>
@@ -235,8 +235,8 @@ function lobby(page, onlyGames) {
   if (!onlyGames) {
     const fav = picked('fav'), recent = picked('recent');
     page.innerHTML = `${refillBox()}<section class="hero"><div><h1>Salut ${esc(App.me.username)}</h1><p>${GAMES.length} jeux, argent 100 % fictif. Grimpez au classement mondial.</p>
-        <a class="btn go" href="#/${d.claimed ? 'classement' : 'bonus'}">${d.claimed ? 'Voir le classement' : 'Récupérer ' + money(d.amount)}</a></div>${icon('flame', 'heroflame')}</section>
-      <a class="hall bj home" href="#/direct"><b>Tables en direct</b><small>Blackjack et poker à 4</small></a><button class="btn" data-tour>Voir le tournoi</button><section class="box missions"></section>${row('Mes favoris', fav)}${row('Joués récemment', recent)}${recent.length ? '' : row('Pour commencer', ['dice', 'mines', 'plinko', 'blackjack', 'roulette', 'crash'].map(i => GAME[i]))}
+        <a class="btn go" href="#/${d.claimed ? 'classement' : 'bonus'}">${d.claimed ? 'Voir le classement' : 'Récupérer ' + money(d.amount)}</a></div><div class="float">${obj('diamant', 'f1')}${obj('pile', 'f2')}${obj('rubis', 'f3')}${obj('fusee', 'f4')}</div></section>
+      <div class="duo"><a class="hall bj home" href="#/direct"><span class="fanned">${cardHTML(0, 'mini')}${cardHTML(23, 'mini')}</span><b>Tables en direct</b><small>Blackjack et poker à 4</small></a><button class="hall home cup" data-tour>${icon('trophy')}<b>Tournoi</b><small>Voir le tournoi</small></button></div><section class="box missions"></section>${row('Mes favoris', fav)}${row('Joués récemment', recent)}${recent.length ? '' : row('Pour commencer', ['dice', 'mines', 'plinko', 'blackjack', 'roulette', 'crash'].map(i => GAME[i]))}
       <a class="btn ghost" href="#/jeux">Tous les jeux</a><h3>Le club</h3>${clubGrid()}<section class="feed"></section>`;
     bindFav(page); bindRefill(page); missionsCard($('.missions', page)); feed($('.feed', page), 'all');
     setTimeout(maybeTourPopup, 0);

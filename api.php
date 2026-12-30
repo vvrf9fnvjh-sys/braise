@@ -4,6 +4,7 @@ require __DIR__ . '/lib/core.php';
 require __DIR__ . '/lib/games.php';
 require __DIR__ . '/lib/extra.php';
 require __DIR__ . '/lib/social.php';
+require __DIR__ . '/lib/tables.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -309,7 +310,7 @@ try {
     case 'poll':
         $u = me(); session_write_close();
         q('UPDATE users SET last_seen=? WHERE id=?', [time(), $u['id']]);
-        settle_draws(); settle_auctions(); expire_duels();
+        settle_draws(); settle_auctions(); expire_duels(); tables_sweep();
         $since = (int)(body()['since'] ?? -1);
         $max = (int)(row('SELECT MAX(id) m FROM messages WHERE receiver_id=?', [$u['id']])['m'] ?? 0);
         $new = [];
@@ -317,7 +318,7 @@ try {
             $new[] = ['from' => public_user($r), 'body' => $r['body'], 'kind' => $r['kind']];
         $out = ['unread' => (int)row('SELECT COUNT(*) n FROM messages WHERE receiver_id=? AND read_at IS NULL', [$u['id']])['n'], 'last' => $max, 'new' => $new, 'balance' => balance((int)$u['id']), 'tourWon' => (string)(row('SELECT day FROM tournaments WHERE winner_id=? AND day=?', [$u['id'], tour_period()[0]])['day'] ?? ''), 'gift' => gift_ready(user_row((int)$u['id']))]; break;
 
-    default: $out = social_action($action) ?? extra_action($action);
+    default: $out = table_action($action) ?? social_action($action) ?? extra_action($action);
     }
     echo json_encode(['ok' => true] + $out, JSON_UNESCAPED_UNICODE);
 } catch (ApiError $e) {

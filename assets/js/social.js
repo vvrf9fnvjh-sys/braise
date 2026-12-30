@@ -24,7 +24,7 @@ const BADGES = {
   flamme7: ['Semaine de feu', '7 jours d’affilée', 'flame', '#ff5a2a'], flamme30: ['Flamme éternelle', '30 jours d’affilée', 'flame', '#ffc531'],
   eleveur: ['Éleveur', '10 créatures différentes', 'clover', '#3ec46d'], album: ['Album complet', 'Les 48 créatures', 'gem', '#ff3d8b'],
   lame: ['Pièce rare', 'Un couteau ou des gants', 'shield', '#ffc531'], riche: ['Fortune', '10 000 € en poche', 'coin', '#e0b84a'], millionnaire: ['Millionnaire', '1 000 000 € en poche', 'crown', '#ffd45c'],
-  duel: ['Duelliste', 'Gagner un duel', 'target', '#d7263d'], tirage: ['Chanceux', 'Gagner au grand tirage', 'target', '#14b8a6'],
+  duel: ['Requin', 'Gagner une main de poker en direct', 'cards', '#d7263d'], tirage: ['Chanceux', 'Gagner au grand tirage', 'target', '#14b8a6'],
   ami: ['Sociable', 'Ajouter 3 amis', 'user', '#4059ad'], luxe: ['Grand luxe', 'Acheter un objet prestige', 'crown', '#c8862f']
 };
 const badgeList = (have, all) => Object.entries(BADGES).filter(([k]) => all || have.includes(k)).map(([k, [n, d, i, c]]) =>

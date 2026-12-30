@@ -101,7 +101,7 @@ function authScreen() {
 
 /* ---------------- Ossature ---------------- */
 const NAV = [['', 'Accueil', 'home'], ['jeux', 'Jeux', 'grid'], ['club', 'Club', 'gem'], ['classement', 'Classement', 'trophy'], ['messages', 'Messages', 'chat'], ['profil', 'Profil', 'user']];
-const SIDE = [...NAV.slice(0, 2), ['favoris', 'Favoris', 'star'], ['recents', 'Récents', 'bolt'], ...NAV.slice(2, 5), ['duels', 'Duels', 'cards'], ['tirage', 'Grand tirage', 'target'], ['collection', 'Ma collection', 'star'], ['amis', 'Amis', 'user'], ['echanges', 'Échanges', 'gift'], ['bonus', 'Bonus quotidien', 'gift'], ['stats', 'Mes paris', 'chart'], NAV[5], ['equite', 'Équité', 'shield'], ['infos', 'Jeu fictif', 'info']];
+const SIDE = [...NAV.slice(0, 2), ['favoris', 'Favoris', 'star'], ['recents', 'Récents', 'bolt'], ...NAV.slice(2, 5), ['direct', 'Tables en direct', 'cards'], ['tirage', 'Grand tirage', 'target'], ['collection', 'Ma collection', 'star'], ['amis', 'Amis', 'user'], ['echanges', 'Échanges', 'gift'], ['bonus', 'Bonus quotidien', 'gift'], ['stats', 'Mes paris', 'chart'], NAV[5], ['equite', 'Équité', 'shield'], ['infos', 'Jeu fictif', 'info']];
 const link = ([r, t, i]) => `<a href="#/${r}" data-r="${r}">${icon(i)}<span>${t}</span>${r === 'messages' ? '<em data-unread hidden></em>' : ''}</a>`;
 
 function shell() {
@@ -133,6 +133,7 @@ async function start(me) {
 function leaveGame() {
   if (App.ctx) { App.ctx.alive = false; App.ctx.timers.forEach(clearInterval); App.ctx = null; }
   clearInterval(App.pageTimer);
+  const left = App.onLeave; App.onLeave = null; left?.();
 }
 
 const LISTS = ['', 'jeux', 'favoris', 'recents', 'club', 'collection'];
@@ -144,7 +145,7 @@ function route() {
   leaveGame(); closeModal(); App.pending = 0; App.paintBalance();
   const [, name = '', arg = ''] = location.hash.split('/');
   const view = $('#view'); view.innerHTML = ''; const page = h('<div class="page"></div>'); view.append(page);
-  $$('aside a, nav.bottom a').forEach(a => a.classList.toggle('on', a.dataset.r === (name === 'jeu' ? 'jeux' : ['duels', 'duel', 'tirage', 'caisses', 'coffres', 'boosters', 'prestige', 'encheres', 'argent', 'collection', 'grattage', 'amis', 'echanges'].includes(name) ? 'club' : name)));
+  $$('aside a, nav.bottom a').forEach(a => a.classList.toggle('on', a.dataset.r === (name === 'jeu' ? 'jeux' : ['duels', 'duel', 'tirage', 'caisses', 'coffres', 'boosters', 'prestige', 'encheres', 'argent', 'collection', 'grattage', 'amis', 'echanges', 'direct', 'table'].includes(name) ? 'club' : name)));
   App.at = name;
   (PAGES[name] || PAGES[''])(page, arg);
   App.paintChrome();
@@ -235,7 +236,7 @@ function lobby(page, onlyGames) {
     const fav = picked('fav'), recent = picked('recent');
     page.innerHTML = `${refillBox()}<section class="hero"><div><h1>Salut ${esc(App.me.username)}</h1><p>${GAMES.length} jeux, argent 100 % fictif. Grimpez au classement mondial.</p>
         <a class="btn go" href="#/${d.claimed ? 'classement' : 'bonus'}">${d.claimed ? 'Voir le classement' : 'Récupérer ' + money(d.amount)}</a></div>${icon('flame', 'heroflame')}</section>
-      <button class="btn" data-tour>Voir le tournoi</button><section class="box missions"></section>${row('Mes favoris', fav)}${row('Joués récemment', recent)}${recent.length ? '' : row('Pour commencer', ['dice', 'mines', 'plinko', 'blackjack', 'roulette', 'crash'].map(i => GAME[i]))}
+      <a class="hall bj home" href="#/direct"><b>Tables en direct</b><small>Blackjack et poker à 4</small></a><button class="btn" data-tour>Voir le tournoi</button><section class="box missions"></section>${row('Mes favoris', fav)}${row('Joués récemment', recent)}${recent.length ? '' : row('Pour commencer', ['dice', 'mines', 'plinko', 'blackjack', 'roulette', 'crash'].map(i => GAME[i]))}
       <a class="btn ghost" href="#/jeux">Tous les jeux</a><h3>Le club</h3>${clubGrid()}<section class="feed"></section>`;
     bindFav(page); bindRefill(page); missionsCard($('.missions', page)); feed($('.feed', page), 'all');
     setTimeout(maybeTourPopup, 0);
@@ -271,7 +272,7 @@ document.addEventListener('click', async e => {
   try {
     const { user: u, friend, badges } = await api('profile', { id: +b.dataset.user });
     modal(`<div class="pcard">${avatar(u, 84)}<h3>${esc(u.username)}</h3><small>${level(u.wagered).name}${u.tier ? ' · cadre ' + TIERS[u.tier] : ''} · inscrit le ${new Date(u.created * 1000).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'fr-FR')}</small>
-      ${statGrid(u)}<div class="badges mini">${badgeList(badges)}</div><div class="inv show"></div>${u.id !== App.me.id ? `<a class="btn go" href="#/messages/${u.id}">Envoyer un message</a><a class="btn" href="#/duels/${u.id}">Défier en duel</a><a class="btn ghost" href="#/argent/${u.id}">Envoyer ou demander de l’argent</a><a class="btn ghost" href="#/echanges/${u.id}">Proposer un échange</a><button class="btn ghost" data-friend>${friend ? 'Retirer des amis' : 'Ajouter en ami'}</button>` : ''}</div>`);
+      ${statGrid(u)}<div class="badges mini">${badgeList(badges)}</div><div class="inv show"></div>${u.id !== App.me.id ? `<a class="btn go" href="#/messages/${u.id}">Envoyer un message</a><a class="btn" href="#/direct">Jouer à une table</a><a class="btn ghost" href="#/argent/${u.id}">Envoyer ou demander de l’argent</a><a class="btn ghost" href="#/echanges/${u.id}">Proposer un échange</a><button class="btn ghost" data-friend>${friend ? 'Retirer des amis' : 'Ajouter en ami'}</button>` : ''}</div>`);
     const fb = $('#modal [data-friend]'); let isFriend = friend;
     if (fb) fb.onclick = async () => { try { const r = await api('friend', { id: u.id, add: !isFriend }); isFriend = r.friend; fb.textContent = isFriend ? 'Retirer des amis' : 'Ajouter en ami'; Sound.click(); if (App.at === 'amis') App.refreshFriends?.(); } catch (e) { oops(e); } };
     $$('#modal a').forEach(a => a.addEventListener('click', closeModal));
@@ -297,8 +298,9 @@ const PAGES = {
     const g = GAME[id]; if (!g) { location.hash = '#/'; return; }
     store.set('recent', [id, ...store.get('recent').filter(x => x !== id)].slice(0, 12));
     page.innerHTML = `<div class="ghead"><a href="#/${App.from ?? 'jeux'}" class="ib" aria-label="Retour">${icon('back')}</a><h2>${g.name}</h2><button class="ib help" data-help="${id}" aria-label="Règles">?</button><button class="fav ${store.get('fav').includes(id) ? 'on' : ''}" data-fav="${id}" aria-label="Favori">${icon('star')}</button></div>
-      <div class="game g-${id}"><div class="panel"></div><div class="board"><div class="hist"></div><div class="stage"></div><div class="foot">Retour au joueur ${id === 'roulette' ? '97,3' : ['scarab', 'grimoire', 'samurai'].includes(id) ? '96' : '99'} % · <a href="#/equite">Équité vérifiable</a></div></div></div>`;
+      <div class="game g-${id}" style="--g1:${g.c1};--g2:${g.c2}"><div class="panel"></div><div class="board"><div class="hist"></div><div class="stage"></div><div class="foot">Retour au joueur ${id === 'roulette' ? '97,3' : ['scarab', 'grimoire', 'samurai'].includes(id) ? '96' : '99'} % · <a href="#/equite">Équité vérifiable</a></div></div></div>`;
     bindFav(page);
+    if (id === 'blackjack' || id === 'videopoker') page.insertAdjacentHTML('beforeend', `<a class="btn go livelink" href="#/${id === 'blackjack' ? 'table/blackjack' : 'direct'}">Jouer en direct à 4</a>`);
     App.ctx = makeContext(g, page);
     G[id](App.ctx);
   },

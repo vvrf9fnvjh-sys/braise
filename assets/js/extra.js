@@ -7,7 +7,7 @@ const RCOL = { commune: '#9aa7bd', peu: '#3ecf6b', rare: '#3f8cff', epique: '#b4
   bleu: '#4b7bff', violet: '#8c52ff', rose: '#e23fd0', rouge: '#ff3d4a', or: '#ffc531' };
 const TIERS = ['', 'Bronze', 'Argent', 'Or', 'Platine', 'Diamant', 'Légende'];
 
-const CLUB = [['grattage', 'Ticket à gratter', 'Jusqu’à 500 fois la mise', 'ticket', '#c77b30'], ['duels', 'Duels', 'Poker et blackjack à deux', 'games/blackjack', '#1fa463'],
+const CLUB = [['grattage', 'Ticket à gratter', 'Jusqu’à 500 fois la mise', 'ticket', '#c77b30'], ['direct', 'Tables en direct', 'Blackjack et poker à 4', 'games/blackjack', '#1fa463'],
   ['tirage', 'Grand tirage', '1 000 000 € chaque soir', 'games/keno', '#d7263d'], ['caisses', 'Caisses d’armes', 'Couteaux et gants', 'crate', '#4059ad'],
   ['boosters', 'Boosters', '48 créatures à collectionner', 'booster', '#8c52ff'], ['coffres', 'Skins de cartes', 'Habillez votre jeu', 'chest-or', '#0a84a8'],
   ['prestige', 'Prestige', 'Yachts, îles, couronne', 'couronne', '#c8862f'], ['encheres', 'Enchère du jour', 'Un objet unique', 'chateau', '#b0246f'],

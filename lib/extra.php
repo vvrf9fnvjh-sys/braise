@@ -14,11 +14,12 @@ function now(): int { return time() + (int)getenv('BRAISE_NOW_OFFSET'); }   // d
 
 function migrate(): void {
     $v = (int)db()->query('PRAGMA user_version')->fetchColumn();
-    if ($v >= 5) return;
+    if ($v >= 6) return;
     if ($v < 2) migrate_club();
     if ($v < 3) migrate_lang();
     if ($v < 4) migrate_social();
-    migrate_tour();
+    if ($v < 5) migrate_tour();
+    migrate_tables();
 }
 function migrate_lang(): void {
     tx(function () {
@@ -292,7 +293,7 @@ const HAND_NAMES = ['Carte haute','Paire','Double paire','Brelan','Suite','Coule
 
 function duel_finish(array $d, array $s): void {
     if ($d['game'] === 'poker') {
-        $cmp = hand_value($s['a']['cards']) <=> hand_value($s['b']['cards']);
+        $cmp = hand_score($s['a']['cards']) <=> hand_score($s['b']['cards']);
     } else {
         $score = function (array $h) { $v = bj_value($h)[0]; return $v > 21 ? [0, 0] : [$v, $v === 21 && count($h) === 2 ? 1 : 0]; };
         $cmp = $score($s['a']['cards']) <=> $score($s['b']['cards']);
@@ -359,6 +360,7 @@ function extra_action(string $action): array {
             $u = user_row($id);
             if ($u['balance'] >= MIN_BET) fail('La recharge sert seulement quand vous n’avez plus rien');
             if (row('SELECT 1 x FROM rounds WHERE user_id=?', [$id])) fail('Terminez d’abord vos parties en cours');
+            if (row('SELECT 1 x FROM seats WHERE user_id=?', [$id])) fail('Quittez d’abord la table');
             $wait = $u['last_refill'] + 3600 - now();
             if ($wait > 0) fail('Prochaine recharge dans ' . ceil($wait / 60) . ' min');
             q('UPDATE users SET balance=balance+?, last_refill=? WHERE id=?', [REFILL, now(), $id]);

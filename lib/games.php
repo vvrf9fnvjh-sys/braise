@@ -510,7 +510,7 @@ function game_config(): array {
     foreach (['easy','medium','hard'] as $d) $c['bars'][$d] = bars_table($d);
     foreach (SLOT_GAMES as $g) $c['slots'][$g] = slot_table($g);
     $c['images'] = [];
-    foreach (glob(__DIR__ . '/../assets/img/games/*.{png,jpg,webp}', GLOB_BRACE) ?: [] as $f) $c['images'][pathinfo($f, PATHINFO_FILENAME)] = 'assets/img/games/' . basename($f);
+    foreach (glob(__DIR__ . '/../assets/img/games/*.{png,jpg,webp}', GLOB_BRACE) ?: [] as $f) $c['images'][pathinfo($f, PATHINFO_FILENAME)] = 'assets/img/games/' . basename($f) . '?v=' . filemtime($f);
     $c['packs'] = packs_table(); $c['diamonds'] = diamonds_table(); $c['poker'] = POKER_PAY; $c['lines'] = LINES;
     return $c;
 }

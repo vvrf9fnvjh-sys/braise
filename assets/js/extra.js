@@ -7,7 +7,8 @@ const RCOL = { commune: '#9aa7bd', peu: '#3ecf6b', rare: '#3f8cff', epique: '#b4
   bleu: '#4b7bff', violet: '#8c52ff', rose: '#e23fd0', rouge: '#ff3d4a', or: '#ffc531' };
 const TIERS = ['', 'Bronze', 'Argent', 'Or', 'Platine', 'Diamant', 'Légende'];
 
-const CLUB = [['grattage', 'Ticket à gratter', 'Jusqu’à 500 fois la mise', 'ticket', '#c77b30'], ['direct', 'Tables en direct', 'Blackjack et poker à 4', 'games/blackjack', '#1fa463'],
+const CLUB = [['course', 'Course de créatures', 'Une course par minute', 'creatures/m6', '#1f8a4d'], ['braquage', 'Braquage à 4', 'En équipe, salle par salle', 'chest-or', '#59668a'], ['invite', 'Inviter', '200 € chacun', 'gift', '#c2410c'],
+  ['grattage', 'Ticket à gratter', 'Jusqu’à 500 fois la mise', 'ticket', '#c77b30'], ['direct', 'Tables en direct', 'Blackjack et poker à 4', 'games/blackjack', '#1fa463'],
   ['tirage', 'Grand tirage', '1 000 000 € chaque soir', 'games/keno', '#d7263d'], ['caisses', 'Caisses d’armes', 'Couteaux et gants', 'crate', '#4059ad'],
   ['boosters', 'Boosters', '48 créatures à collectionner', 'booster', '#8c52ff'], ['coffres', 'Skins de cartes', 'Habillez votre jeu', 'chest-or', '#0a84a8'],
   ['prestige', 'Prestige', 'Yachts, îles, couronne', 'couronne', '#c8862f'], ['encheres', 'Enchère du jour', 'Un objet unique', 'chateau', '#b0246f'],
@@ -343,7 +344,8 @@ function openBoxes(page, type, pool, after) {
     try {
       const r = await api('open', { type, key: b.dataset.open });
       syncBalance(r.balance); window.scrollTo({ top: 0, behavior: 'smooth' });
-      if (type !== 'booster') { await reel(stage, pool(b.dataset.open), r.got[0]); }
+      if (type !== 'booster') await chest3D(stage, type === 'case' ? '#4059ad' : ({ bois: '#8a5227', argent: '#8f9bb3', or: '#c8862f' })[b.dataset.open] || '#7b4dff');
+      if (type === 'case') { await reel(stage, pool(b.dataset.open), r.got[0]); }
       if (!page.isConnected) return;
       const won = r.got.map((g, i) => `<div class="wpop" style="animation-delay:${i * (type === 'booster' ? 320 : 0)}ms">${thing(g, g.new ? '<small class="new">Nouveau</small>' : type === 'case' ? `<button class="btn" data-sell="${g.id}">Vendre ${money(g.value)}</button>` : '<small>Doublon</small>')}</div>`).join('');
       stage.insertAdjacentHTML(type === 'booster' ? 'afterbegin' : 'beforeend', `<div class="won n${r.got.length}">${won}</div>`);

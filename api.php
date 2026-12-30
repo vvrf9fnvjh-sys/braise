@@ -5,6 +5,7 @@ require __DIR__ . '/lib/games.php';
 require __DIR__ . '/lib/extra.php';
 require __DIR__ . '/lib/social.php';
 require __DIR__ . '/lib/tables.php';
+require __DIR__ . '/lib/party.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -28,7 +29,7 @@ function str_in(string $k): string { $v = body()[$k] ?? ''; return is_string($v)
 
 function public_user(array $u): array {
     return ['id' => (int)$u['id'], 'username' => $u['username'], 'icon' => $u['avatar_icon'], 'color' => $u['avatar_color'],
-            'photo' => $u['avatar_file'] ? 'uploads/' . $u['avatar_file'] : null, 'online' => time() - (int)$u['last_seen'] < 45, 'tier' => tier((int)$u['wagered'])];
+            'photo' => $u['avatar_file'] && !$u['look_on'] && (int)$u['muted_until'] <= now() ? 'uploads/' . $u['avatar_file'] : null, 'look' => $u['look_on'] ? $u['look'] : '', 'online' => time() - (int)$u['last_seen'] < 45, 'tier' => tier((int)$u['wagered'])];
 }
 /** Palier selon le total misé (mêmes seuils que les niveaux affichés). */
 function tier(int $wagered): int {
@@ -52,12 +53,12 @@ function daily_amount(int $day): int { return $day % 30 === 0 ? 100000 : ($day %
 function me_payload(array $u): array {
     return public_user($u) + [
         'balance' => $u['balance'] / 100, 'wagered' => $u['wagered'] / 100, 'won' => $u['won'] / 100, 'bets' => (int)$u['bets_count'],
-        'bestMult' => (float)$u['best_mult'], 'bestWin' => $u['best_win'] / 100, 'created' => (int)$u['created'], 'daily' => daily_info($u), 'skin' => $u['skin'], 'lang' => $u['lang'], 'gift' => gift_ready($u), 'refillIn' => max(0, (int)$u['last_refill'] + 3600 - now()),
+        'bestMult' => (float)$u['best_mult'], 'bestWin' => $u['best_win'] / 100, 'created' => (int)$u['created'], 'daily' => daily_info($u), 'skin' => $u['skin'], 'lang' => $u['lang'], 'gift' => gift_ready($u), 'hasCode' => $u['recovery'] !== '', 'myLook' => $u['look'], 'looks' => LOOKS, 'refillIn' => max(0, (int)$u['last_refill'] + 3600 - now()),
     ];
 }
 function me(): array {
     $u = isset($_SESSION['uid']) ? row('SELECT * FROM users WHERE id=?', [$_SESSION['uid']]) : null;
-    if (!$u) fail('Connexion requise', 401);
+    if (!$u || (isset($_SESSION['mark']) && $_SESSION['mark'] !== pass_mark($u))) fail('Connexion requise', 401);
     return $u;
 }
 function cents(mixed $v): int {
@@ -77,6 +78,7 @@ function settle(int $uid, string $game, int $bet, int $payout): array {
        best_mult=MAX(best_mult,?), best_win=MAX(best_win,?) WHERE id=?', [$payout, $bet, $payout, $mult, $payout - $bet, $uid]);
     q('INSERT INTO bets(user_id,game,amount,payout,mult,created) VALUES(?,?,?,?,?,?)', [$uid, $game, $bet, $payout, $mult, time()]);
     tour_check($uid);
+    invite_check($uid);
     return ['bet' => $bet / 100, 'payout' => $payout / 100, 'mult' => $mult];
 }
 function balance(int $uid): float { return row('SELECT balance FROM users WHERE id=?', [$uid])['balance'] / 100; }
@@ -112,7 +114,7 @@ try {
     if (($_SERVER['HTTP_X_BRAISE'] ?? '') !== '1') fail('Requête refusée', 403);   // anti CSRF
     $out = [];
     switch ($action) {
-    case 'register': case 'login':
+    case 'register': case 'login': case 'recover':
         $name = str_in('username'); $pass = (string)(body()['password'] ?? '');
         $ip = $_SERVER['REMOTE_ADDR'] ?? '';
         q('DELETE FROM attempts WHERE ts<?', [time() - 600]);
@@ -128,12 +130,24 @@ try {
                   [$name, password_hash($pass, PASSWORD_DEFAULT), START_BALANCE, $icon, $color, time(), time(), bin2hex(random_bytes(32)), bin2hex(random_bytes(8)), str_in('lang') === 'fr' ? 'fr' : 'en', date('Y-m-d', now())]);
             } catch (PDOException $e) { fail("Ce nom d'utilisateur est déjà pris"); }
             $u = row('SELECT * FROM users WHERE username=?', [$name]);
+            $by = str_in('ref') !== '' ? row('SELECT id FROM users WHERE username=?', [str_in('ref')]) : null;
+            if ($by) q('UPDATE users SET invited_by=? WHERE id=?', [$by['id'], $u['id']]);
+            $code = new_recovery((int)$u['id']);
+            $u = user_row((int)$u['id']);
+        } elseif ($action === 'recover') {
+            $u = row('SELECT * FROM users WHERE username=?', [$name]);
+            $given = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', str_in('code')));
+            if (!$u || $u['recovery'] === '' || !hash_equals($u['recovery'], hash('sha256', $given))) fail('Pseudo ou code de secours incorrect', 401);
+            if (strlen($pass) < 6 || strlen($pass) > 72) fail('Mot de passe : 6 à 72 caractères');
+            q('UPDATE users SET pass=? WHERE id=?', [password_hash($pass, PASSWORD_DEFAULT), $u['id']]);
+            $code = new_recovery((int)$u['id']);      // un code ne sert qu'une fois
+            $u = user_row((int)$u['id']);
         } else {
             $u = row('SELECT * FROM users WHERE username=?', [$name]);
             if (!$u || !password_verify($pass, $u['pass'])) fail('Identifiants incorrects', 401);
         }
-        session_regenerate_id(true); $_SESSION['uid'] = (int)$u['id'];
-        $out = ['me' => me_payload($u)]; break;
+        session_regenerate_id(true); $_SESSION['uid'] = (int)$u['id']; $_SESSION['mark'] = pass_mark($u);
+        $out = ['me' => me_payload($u), 'code' => $code ?? null]; break;
 
     case 'logout': $_SESSION = []; session_destroy(); break;
 
@@ -250,13 +264,15 @@ try {
             q('UPDATE users SET avatar_icon=?, avatar_color=?, avatar_file=NULL WHERE id=?', [str_in('icon'), str_in('color'), $u['id']]);
         }
         if ($old && preg_match('/^[a-f0-9]+\.jpg$/', $old)) @unlink(__DIR__ . '/uploads/' . $old);
+        q('UPDATE users SET look_on=0 WHERE id=?', [$u['id']]);
         $out = ['me' => me_payload(me())]; break;
 
     case 'password':
         $u = me(); $new = (string)(body()['new'] ?? '');
         if (!password_verify((string)(body()['old'] ?? ''), $u['pass'])) fail('Ancien mot de passe incorrect');
         if (strlen($new) < 6 || strlen($new) > 72) fail('Mot de passe : 6 à 72 caractères');
-        q('UPDATE users SET pass=? WHERE id=?', [password_hash($new, PASSWORD_DEFAULT), $u['id']]); break;
+        q('UPDATE users SET pass=? WHERE id=?', [password_hash($new, PASSWORD_DEFAULT), $u['id']]);
+        $_SESSION['mark'] = pass_mark(user_row((int)$u['id'])); break;
 
     case 'seeds':
         $u = me();
@@ -274,7 +290,7 @@ try {
         if (!$p) fail('Joueur introuvable', 404);
         $out = ['user' => public_user($p) + ['wagered' => $p['wagered'] / 100, 'bets' => (int)$p['bets_count'],
                 'bestMult' => (float)$p['best_mult'], 'bestWin' => $p['best_win'] / 100, 'created' => (int)$p['created']],
-                'friend' => is_friend((int)$_SESSION['uid'], (int)$p['id']), 'badges' => badge_keys((int)$p['id'])]; break;
+                'friend' => is_friend((int)$_SESSION['uid'], (int)$p['id']), 'badges' => badge_keys((int)$p['id']), 'blocked' => (bool)row('SELECT 1 x FROM blocks WHERE user_id=? AND other_id=?', [$_SESSION['uid'], $p['id']])]; break;
 
     case 'users':
         $u = me(); $s = str_replace(['%', '_'], ['\%', '\_'], str_in('q'));
@@ -287,7 +303,7 @@ try {
               (SELECT COUNT(*) FROM messages x WHERE x.sender_id=u.id AND x.receiver_id=:me AND x.read_at IS NULL) AS unread
             FROM (SELECT CASE WHEN sender_id=:me THEN receiver_id ELSE sender_id END AS peer, MAX(id) AS last
                   FROM messages WHERE sender_id=:me OR receiver_id=:me GROUP BY peer) c
-            JOIN users u ON u.id=c.peer JOIN messages m ON m.id=c.last ORDER BY m.id DESC LIMIT 50', ['me' => $id])->fetchAll();
+            JOIN users u ON u.id=c.peer JOIN messages m ON m.id=c.last WHERE u.id NOT IN (SELECT other_id FROM blocks WHERE user_id=:me) ORDER BY m.id DESC LIMIT 50', ['me' => $id])->fetchAll();
         $out = ['list' => array_map(fn($r) => public_user($r) + ['last' => $r['body'], 'at' => (int)$r['at'], 'mine' => (int)$r['sender_id'] === $id, 'unread' => (int)$r['unread']], $rows)]; break;
 
     case 'thread':
@@ -304,13 +320,14 @@ try {
         $u = me(); $to = (int)(body()['to'] ?? 0); $text = str_in('body');
         if ($text === '' || mb_strlen($text) > 500) fail('Message vide ou trop long (500 caractères)');
         if ($to === (int)$u['id'] || !row('SELECT id FROM users WHERE id=?', [$to])) fail('Destinataire introuvable');
+        not_muted($u); not_blocked((int)$u['id'], $to);
         if (row('SELECT COUNT(*) n FROM messages WHERE sender_id=? AND created>?', [$u['id'], time() - 30])['n'] >= 15) fail('Doucement, trop de messages', 429);
         q('INSERT INTO messages(sender_id,receiver_id,body,created) VALUES(?,?,?,?)', [$u['id'], $to, $text, time()]); break;
 
     case 'poll':
         $u = me(); session_write_close();
         q('UPDATE users SET last_seen=? WHERE id=?', [time(), $u['id']]);
-        settle_draws(); settle_auctions(); expire_duels(); tables_sweep();
+        settle_draws(); settle_auctions(); expire_duels(); tables_sweep(); races_settle();
         $since = (int)(body()['since'] ?? -1);
         $max = (int)(row('SELECT MAX(id) m FROM messages WHERE receiver_id=?', [$u['id']])['m'] ?? 0);
         $new = [];
@@ -318,7 +335,7 @@ try {
             $new[] = ['from' => public_user($r), 'body' => $r['body'], 'kind' => $r['kind']];
         $out = ['unread' => (int)row('SELECT COUNT(*) n FROM messages WHERE receiver_id=? AND read_at IS NULL', [$u['id']])['n'], 'last' => $max, 'new' => $new, 'balance' => balance((int)$u['id']), 'tourWon' => (string)(row('SELECT day FROM tournaments WHERE winner_id=? AND day=?', [$u['id'], tour_period()[0]])['day'] ?? ''), 'gift' => gift_ready(user_row((int)$u['id']))]; break;
 
-    default: $out = table_action($action) ?? social_action($action) ?? extra_action($action);
+    default: $out = table_action($action) ?? party_action($action) ?? social_action($action) ?? extra_action($action);
     }
     echo json_encode(['ok' => true] + $out, JSON_UNESCAPED_UNICODE);
 } catch (ApiError $e) {

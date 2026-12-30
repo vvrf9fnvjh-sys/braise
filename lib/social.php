@@ -105,6 +105,7 @@ function social_action(string $action): ?array {
     case 'friend':
         $p = other($id, $in['id'] ?? 0); $pid = (int)$p['id'];
         if (!empty($in['add'])) {
+            not_blocked($id, $pid);
             if (row('SELECT COUNT(*) n FROM friends WHERE user_id=?', [$id])['n'] >= 100) fail('100 amis au maximum');
             q('INSERT OR IGNORE INTO friends VALUES(?,?,?)', [$id, $pid, now()]);
         } else q('DELETE FROM friends WHERE user_id=? AND friend_id=?', [$id, $pid]);
@@ -119,7 +120,7 @@ function social_action(string $action): ?array {
         return ['trades' => array_map(fn($t) => trade_view($t, $id), $rows)];
 
     case 'trade_new':
-        $p = other($id, $in['to'] ?? 0); $to = (int)$p['id'];
+        $p = other($id, $in['to'] ?? 0); $to = (int)$p['id']; not_blocked($id, $to);
         $give = (array)($in['give'] ?? []); $want = (array)($in['want'] ?? []);
         $gk = (string)($give['kind'] ?? ''); $gr = (string)($give['ref'] ?? '');
         $wk = (string)($want['kind'] ?? ''); $wr = (string)($want['ref'] ?? '');

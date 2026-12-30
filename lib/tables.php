@@ -292,7 +292,7 @@ function pk_leave(array &$s, int $i, int $level): void {
 }
 
 /* ---------------- Chargement et vues ---------------- */
-function table_tick(array &$s, string $game, int $level): void { $game === 'poker' ? pk_tick($s, $level) : bj_tick($s); }
+function table_tick(array &$s, string $game, int $level): void { if ($game === 'braquage') heist_tick($s); elseif ($game === 'poker') pk_tick($s, $level); else bj_tick($s); }
 function table_save(int $id, array $s): void { q('UPDATE tables SET state=? WHERE id=?', [json_encode($s), $id]); }
 /** Fait avancer les tables occupées, même si leurs joueurs ont fermé le jeu. */
 function tables_sweep(): void {

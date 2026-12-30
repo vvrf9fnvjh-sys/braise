@@ -70,7 +70,7 @@ const AVATAR_ICONS = ['flame','crown','gem','star','bolt','skull','rocket','clov
 const AVATAR_COLORS = ['#ff7a1a','#ff4d6d','#b86bff','#5b8cff','#22c7e8','#21d07a','#f5c542','#8c9bb5'];
 function avatar(u, size = 36) {
   const dot = u.online ? '<i class="dot"></i>' : '';
-  const inner = u.photo ? `<img src="${esc(u.photo)}" alt="">` : icon(u.icon);
+  const inner = u.look ? character(u.look) : u.photo ? `<img src="${esc(u.photo)}" alt="">` : icon(u.icon);
   return `<span class="av t${u.tier || 0}" style="--s:${size}px;--c:${esc(u.color)}">${inner}${dot}</span>`;
 }
 

@@ -55,6 +55,12 @@ function splash() {
   b.onclick = () => { Sound.click(); s.classList.add('out'); setTimeout(() => s.remove(), 500); };
 }
 
+/* ---------------- Lien d'invitation ---------------- */
+let invitedBy = (() => {
+  const m = location.search.match(/[?&]invite=([A-Za-z0-9_]{3,16})(&|$)/);
+  try { if (m) { localStorage.setItem('braise.ref', m[1]); history.replaceState(null, '', location.pathname + location.hash); } return m?.[1] || localStorage.getItem('braise.ref') || ''; } catch { return m?.[1] || ''; }
+})();
+
 /* ---------------- Connexion ---------------- */
 const langPicker = () => `<div class="seg lang" data-raw><button type="button" data-lang="en" class="${LANG === 'en' ? 'on' : ''}">English</button><button type="button" data-lang="fr" class="${LANG === 'fr' ? 'on' : ''}">Français</button></div>`;
 function bindLang(root, before) {
@@ -74,25 +80,36 @@ function bindPicker(root, sel, after) {
 function authScreen() {
   clearInterval(App.pollTimer); leaveGame();
   const app = $('#app'); app.hidden = false;
-  let mode = 'login'; try { mode = sessionStorage.getItem('braise.mode') || 'login'; } catch { /* sans stockage */ } const pickOne = l => l[Math.floor(Math.random() * l.length)], sel = { icon: pickOne(AVATAR_ICONS.slice(1)), color: pickOne(AVATAR_COLORS) };
+  let mode = invitedBy ? 'register' : 'login'; try { mode = sessionStorage.getItem('braise.mode') || mode; } catch { /* sans stockage */ } const pickOne = l => l[Math.floor(Math.random() * l.length)], sel = { icon: pickOne(AVATAR_ICONS.slice(1)), color: pickOne(AVATAR_COLORS) };
   let seen = false; try { seen = !!sessionStorage.getItem('braise.intro'); } catch { /* sans stockage */ }
   const draw = () => {
     if (!seen) return introScreen(choice => { seen = true; mode = choice; try { sessionStorage.setItem('braise.intro', '1'); } catch { /* sans stockage */ } draw(); window.scrollTo(0, 0); });
+    if (mode === 'recover') {
+      app.innerHTML = `<div class="auth">${brand(true)}<h2>Mot de passe oublié ?</h2><p class="hint">Entrez le code de secours reçu à l’inscription ou créé dans votre profil.</p><form>
+        <label class="f">Nom d’utilisateur<input name="username" required maxlength="16" autocomplete="username" autocapitalize="none"></label><label class="f">Code de secours<input name="code" required maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX"></label>
+        <label class="f">Nouveau mot de passe<input name="password" type="password" required minlength="6" maxlength="72" autocomplete="new-password"></label><button class="btn go">Changer mon mot de passe</button></form><button type="button" class="lost">Retour à la connexion</button></div>`;
+      $('.lost', app).onclick = () => { mode = 'login'; draw(); };
+      $('form', app).onsubmit = async e => { e.preventDefault(); const f = e.target; try { const r = await api('recover', { username: f.username.value, code: f.code.value, password: f.password.value }); start(r.me, r.code); } catch (err) { oops(err); } };
+      return;
+    }
     app.innerHTML = `<div class="auth">${brand(true)}<p class="tag">Casino fictif — argent virtuel uniquement</p>
       <form><div class="seg"><button type="button" data-mode="login" class="${mode === 'login' ? 'on' : ''}">Connexion</button><button type="button" data-mode="register" class="${mode === 'register' ? 'on' : ''}">Inscription</button></div>
       <label class="f">Nom d’utilisateur<input name="username" required minlength="3" maxlength="16" autocomplete="username" autocapitalize="none"></label>
       <label class="f">Mot de passe<input name="password" type="password" required minlength="6" maxlength="72" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}"></label>
       ${mode === 'register' ? `<div class="f">Langue du jeu${langPicker()}</div>` : ''}
-      ${mode === 'register' ? `<div class="f">Votre icône (photo possible ensuite dans le profil)${avatarPicker(sel)}</div><p class="hint">Solde de départ offert : 100,00 € fictifs.</p>` : ''}
-      <button class="btn go">${mode === 'login' ? 'Se connecter' : 'Créer mon compte'}</button></form>
+      ${mode === 'register' ? `<div class="f">Votre icône (photo possible ensuite dans le profil)${avatarPicker(sel)}</div><p class="hint">Solde de départ offert : 100,00 € fictifs.</p>${invitedBy ? `<p class="hint">Invité par ${esc(invitedBy)}</p>` : ''}` : ''}
+      <button class="btn go">${mode === 'login' ? 'Se connecter' : 'Créer mon compte'}</button>${mode === 'login' ? '<button type="button" class="lost" data-lost>Mot de passe oublié ?</button>' : ''}</form>
       ${installed() ? '' : '<button type="button" class="btn ghost install" data-install>Installer sur mon téléphone</button>'}</div>`;
     $('[data-install]', app)?.addEventListener('click', install);
+    $('[data-lost]', app)?.addEventListener('click', () => { mode = 'recover'; draw(); });
     $$('[data-mode]', app).forEach(b => b.onclick = () => { mode = b.dataset.mode; draw(); });
     const f = $('form', app); bindPicker(f, sel);
     bindLang(f, () => { try { sessionStorage.setItem('braise.mode', 'register'); } catch { /* sans stockage */ } });
     f.onsubmit = async e => {
       e.preventDefault();
-      try { const r = await api(mode, { username: f.username.value, password: f.password.value, lang: LANG, ...sel }); start(r.me); }
+      try { const r = await api(mode, { username: f.username.value, password: f.password.value, lang: LANG, ref: mode === 'register' ? invitedBy : '', ...sel });
+        invitedBy = ''; try { localStorage.removeItem('braise.ref'); sessionStorage.removeItem('braise.mode'); } catch { /* sans stockage */ }   // l'invitation a servi
+        start(r.me, r.code); }
       catch (err) { oops(err); }
     };
   };
@@ -117,7 +134,8 @@ function shell() {
   $('#snd').onclick = () => { Sound.on = !Sound.on; localStorage.setItem('braise.sound', Sound.on ? '1' : '0'); $('#snd').innerHTML = icon(Sound.on ? 'volume' : 'mute'); Sound.click(); };
 }
 
-async function start(me) {
+async function start(me, code) {
+  if (code) try { sessionStorage.setItem('braise.code', code); } catch { /* sans stockage */ }   // survit au changement de langue
   if (me.lang && setLang(me.lang)) return;
   try { App.catalog = (await api('catalog')).catalog; } catch (e) {
     $('#app').hidden = false; $('#app').innerHTML = '<div class="empty"><p>Mise à jour en cours. Patientez quelques secondes.</p><button class="btn go" onclick="location.reload()">Recharger</button></div>';
@@ -127,7 +145,8 @@ async function start(me) {
   shell(); App.setMe(me);
   poll(); clearInterval(App.pollTimer); App.pollTimer = setInterval(poll, 4000);
   route();
-  App.giftShown = false; if (me.gift) giftPopup();
+  try { code ||= sessionStorage.getItem('braise.code'); } catch { /* sans stockage */ }
+  App.giftShown = false; if (code) codePopup(code); else if (me.gift) giftPopup();
 }
 
 function leaveGame() {
@@ -145,7 +164,7 @@ function route() {
   leaveGame(); closeModal(); App.pending = 0; App.paintBalance();
   const [, name = '', arg = ''] = location.hash.split('/');
   const view = $('#view'); view.innerHTML = ''; const page = h('<div class="page"></div>'); view.append(page);
-  $$('aside a, nav.bottom a').forEach(a => a.classList.toggle('on', a.dataset.r === (name === 'jeu' ? 'jeux' : ['duels', 'duel', 'tirage', 'caisses', 'coffres', 'boosters', 'prestige', 'encheres', 'argent', 'collection', 'grattage', 'amis', 'echanges', 'direct', 'table'].includes(name) ? 'club' : name)));
+  $$('aside a, nav.bottom a').forEach(a => a.classList.toggle('on', a.dataset.r === (name === 'jeu' ? 'jeux' : ['duels', 'duel', 'tirage', 'caisses', 'coffres', 'boosters', 'prestige', 'encheres', 'argent', 'collection', 'grattage', 'amis', 'echanges', 'direct', 'table', 'course', 'braquage', 'invite'].includes(name) ? 'club' : ['personnage', 'bloques'].includes(name) ? 'profil' : name)));
   App.at = name;
   (PAGES[name] || PAGES[''])(page, arg);
   App.paintChrome();
@@ -236,7 +255,7 @@ function lobby(page, onlyGames) {
     const fav = picked('fav'), recent = picked('recent');
     page.innerHTML = `${refillBox()}<section class="hero"><div><h1>Salut ${esc(App.me.username)}</h1><p>${GAMES.length} jeux, argent 100 % fictif. Grimpez au classement mondial.</p>
         <a class="btn go" href="#/${d.claimed ? 'classement' : 'bonus'}">${d.claimed ? 'Voir le classement' : 'Récupérer ' + money(d.amount)}</a></div><div class="float">${obj('diamant', 'f1')}${obj('pile', 'f2')}${obj('rubis', 'f3')}${obj('fusee', 'f4')}</div></section>
-      <div class="duo"><a class="hall bj home" href="#/direct"><span class="fanned">${cardHTML(0, 'mini')}${cardHTML(23, 'mini')}</span><b>Tables en direct</b><small>Blackjack et poker à 4</small></a><button class="hall home cup" data-tour>${icon('trophy')}<b>Tournoi</b><small>Voir le tournoi</small></button></div><section class="box missions"></section>${row('Mes favoris', fav)}${row('Joués récemment', recent)}${recent.length ? '' : row('Pour commencer', ['dice', 'mines', 'plinko', 'blackjack', 'roulette', 'crash'].map(i => GAME[i]))}
+      <div class="duo"><a class="hall bj home" href="#/direct"><span class="fanned">${cardHTML(0, 'mini')}${cardHTML(23, 'mini')}</span><b>Tables en direct</b><small>Blackjack et poker à 4</small></a><button class="hall home cup" data-tour>${icon('trophy')}<b>Tournoi</b><small>Voir le tournoi</small></button></div>${App.me.hasCode ? '' : `<section class="box"><h3>Protégez votre compte</h3><p class="hint">Créez un code de secours pour ne jamais perdre votre compte.</p><a class="btn go" href="#/profil">Créer mon code</a></section>`}<section class="box missions"></section>${row('Mes favoris', fav)}${row('Joués récemment', recent)}${recent.length ? '' : row('Pour commencer', ['dice', 'mines', 'plinko', 'blackjack', 'roulette', 'crash'].map(i => GAME[i]))}
       <a class="btn ghost" href="#/jeux">Tous les jeux</a><h3>Le club</h3>${clubGrid()}<section class="feed"></section>`;
     bindFav(page); bindRefill(page); missionsCard($('.missions', page)); feed($('.feed', page), 'all');
     setTimeout(maybeTourPopup, 0);
@@ -261,7 +280,7 @@ function feed(el, mode) {
   const load = async () => {
     try {
       const { rows } = await api('feed', { mode });
-      $('tbody', el).innerHTML = '<tr><th>Jeu</th><th>Joueur</th><th>Mise</th><th>Mult.</th><th>Gain</th></tr>' + (rows.map(r => `<tr><td>${esc(GAME[r.game]?.name || (r.game === 'scratch' ? 'Ticket à gratter' : r.game))}</td><td><button class="lnk" data-user="${r.uid}">${esc(r.user)}</button></td><td>${money(r.bet)}</td><td>${fx(r.mult)}</td><td class="${r.payout > r.bet ? 'w' : 'l'}">${r.payout > r.bet ? '+' : ''}${money(r.payout - r.bet)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Aucun pari pour le moment</td></tr>');
+      $('tbody', el).innerHTML = '<tr><th>Jeu</th><th>Joueur</th><th>Mise</th><th>Mult.</th><th>Gain</th></tr>' + (rows.map(r => `<tr><td>${esc(GAME[r.game]?.name || EXTRA_GAMES[r.game] || r.game)}</td><td><button class="lnk" data-user="${r.uid}">${esc(r.user)}</button></td><td>${money(r.bet)}</td><td>${fx(r.mult)}</td><td class="${r.payout > r.bet ? 'w' : 'l'}">${r.payout > r.bet ? '+' : ''}${money(r.payout - r.bet)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Aucun pari pour le moment</td></tr>');
     } catch { /* réessai au prochain cycle */ }
   };
   $$('[data-f]', el).forEach(b => { b.classList.toggle('on', b.dataset.f === mode); b.onclick = () => { mode = b.dataset.f; $$('[data-f]', el).forEach(x => x.classList.toggle('on', x === b)); load(); }; });
@@ -270,9 +289,10 @@ function feed(el, mode) {
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-user]'); if (!b) return;
   try {
-    const { user: u, friend, badges } = await api('profile', { id: +b.dataset.user });
+    const { user: u, friend, badges, blocked } = await api('profile', { id: +b.dataset.user });
     modal(`<div class="pcard">${avatar(u, 84)}<h3>${esc(u.username)}</h3><small>${level(u.wagered).name}${u.tier ? ' · cadre ' + TIERS[u.tier] : ''} · inscrit le ${new Date(u.created * 1000).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'fr-FR')}</small>
-      ${statGrid(u)}<div class="badges mini">${badgeList(badges)}</div><div class="inv show"></div>${u.id !== App.me.id ? `<a class="btn go" href="#/messages/${u.id}">Envoyer un message</a><a class="btn" href="#/direct">Jouer à une table</a><a class="btn ghost" href="#/argent/${u.id}">Envoyer ou demander de l’argent</a><a class="btn ghost" href="#/echanges/${u.id}">Proposer un échange</a><button class="btn ghost" data-friend>${friend ? 'Retirer des amis' : 'Ajouter en ami'}</button>` : ''}</div>`);
+      ${statGrid(u)}<div class="badges mini">${badgeList(badges)}</div><div class="inv show"></div>${u.id !== App.me.id ? `<a class="btn go" href="#/messages/${u.id}">Envoyer un message</a><a class="btn" href="#/direct">Jouer à une table</a><a class="btn ghost" href="#/argent/${u.id}">Envoyer ou demander de l’argent</a><a class="btn ghost" href="#/echanges/${u.id}">Proposer un échange</a><button class="btn ghost" data-friend>${friend ? 'Retirer des amis' : 'Ajouter en ami'}</button>${guardButtons(blocked)}` : ''}</div>`);
+    bindGuard($('#modal'), u, blocked);
     const fb = $('#modal [data-friend]'); let isFriend = friend;
     if (fb) fb.onclick = async () => { try { const r = await api('friend', { id: u.id, add: !isFriend }); isFriend = r.friend; fb.textContent = isFriend ? 'Retirer des amis' : 'Ajouter en ami'; Sound.click(); if (App.at === 'amis') App.refreshFriends?.(); } catch (e) { oops(e); } };
     $$('#modal a').forEach(a => a.addEventListener('click', closeModal));
@@ -407,8 +427,10 @@ const PAGES = {
         <section class="box"><h3>Langue du jeu</h3>${langPicker()}</section>
         <section class="box"><h3>Photo de profil</h3><label class="btn ghost">Choisir une photo<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label>${u.photo ? '<button class="btn" data-rotate>Tourner la photo</button>' : ''}</section>
         <section class="box"><h3>Ou une icône</h3>${avatarPicker(sel)}<button class="btn" data-save>Utiliser cette icône</button></section>
+        <section class="box lookbox"><h3>Mon personnage</h3><a class="btn go" href="#/personnage">${u.myLook ? 'Modifier mon personnage' : 'Créer mon personnage'}</a></section>
         <section class="box"><h3>Mot de passe</h3><form><label class="f">Actuel<input type="password" name="old" required autocomplete="current-password"></label><label class="f">Nouveau<input type="password" name="new" required minlength="6" autocomplete="new-password"></label><button class="btn">Modifier</button></form></section>
-        <div class="row links"><a class="btn ghost" href="#/badges">Mes badges</a><a class="btn ghost" href="#/amis">Mes amis</a><a class="btn ghost" href="#/bonus">Bonus</a><a class="btn ghost" href="#/stats">Mes paris</a><a class="btn ghost" href="#/equite">Équité</a><a class="btn ghost" href="#/infos">Jeu fictif</a></div>
+        ${codeBox()}
+        <div class="row links"><a class="btn ghost" href="#/invite">Inviter des amis</a><a class="btn ghost" href="#/bloques">Joueurs bloqués</a><a class="btn ghost" href="#/badges">Mes badges</a><a class="btn ghost" href="#/amis">Mes amis</a><a class="btn ghost" href="#/bonus">Bonus</a><a class="btn ghost" href="#/stats">Mes paris</a><a class="btn ghost" href="#/equite">Équité</a><a class="btn ghost" href="#/infos">Jeu fictif</a></div>
         ${installed() ? '' : '<button class="btn links" data-install>Installer sur mon téléphone</button>'}
         <button class="btn ghost" data-out>Se déconnecter</button>`;
       $('[data-install]', page)?.addEventListener('click', install);
@@ -423,7 +445,7 @@ const PAGES = {
       if (turn) turn.onclick = async () => { turn.disabled = true; try { saved(await api('avatar', { rotate: true })); } catch (err) { oops(err); turn.disabled = false; } };
       $('[data-save]', page).onclick = async () => { try { saved(await api('avatar', sel)); } catch (err) { oops(err); } };
       $('form', page).onsubmit = async e => { e.preventDefault(); const f = e.target; try { await api('password', { old: f.old.value, new: f.elements.new.value }); f.reset(); toast('Mot de passe modifié', 'ok'); } catch (err) { oops(err); } };
-      $('[data-out]', page).onclick = async () => { await api('logout').catch(() => {}); App.me = null; location.hash = ''; authScreen(); };
+      $('[data-out]', page).onclick = async () => { await api('logout').catch(() => {}); try { sessionStorage.removeItem('braise.code'); } catch { /* sans stockage */ } App.me = null; location.hash = ''; authScreen(); };
     };
     draw(); api('me').then(r => { if (r.me && page.isConnected) { App.setMe(r.me); draw(); } }).catch(() => {});
   },

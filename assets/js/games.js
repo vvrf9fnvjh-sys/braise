@@ -53,7 +53,7 @@ function makeContext(game, root) {
       if (r.payout > 0 && r.mult >= 1) {
         const pop = h(`<div class="pop ${win ? '' : 'even'}"><b>${fx(r.mult)}</b><span>${money(r.payout)}</span></div>`);
         $('.board', root).append(pop);
-        if (win) { Sound.win(); burst(pop, r.mult >= 10 ? 70 : 24); }
+        if (win) { Sound.win(); burst(pop, r.mult >= 10 ? 70 : 24); if (r.mult >= 3) offerShare(root, game.name, r.mult, r.payout); }
         setTimeout(() => pop.remove(), 2200);
       } else Sound.lose();
     }
@@ -574,8 +574,8 @@ G.chicken = ctx => {
     params: () => ({ difficulty: ctx.val('difficulty') }),
     draw(r) {
       const d = r ? r.difficulty : ctx.val('difficulty'), pos = r ? r.steps : 0, dead = r?.over && !r.won, road = $('.road', ctx.stage);
-      road.innerHTML = `<div class="lane start ${pos === 0 ? 'here' : ''}">${pos === 0 ? obj('poule', 'hen') : ''}</div>` + mults(d).map((m, i) =>
-        `<div class="lane ${i < pos ? 'done' : ''} ${i === pos - 1 ? 'here' : ''} ${dead && i === pos - 1 ? 'dead' : ''}"><span>${fx(m)}</span>${i === pos - 1 ? (dead ? obj('voiture', 'car') : obj('poule', 'hen')) : ''}</div>`).join('');
+      road.innerHTML = `<div class="lane start ${pos === 0 ? 'here' : ''}">${pos === 0 ? sticker('hen', 'hen') : ''}</div>` + mults(d).map((m, i) =>
+        `<div class="lane ${i < pos ? 'done' : ''} ${i === pos - 1 ? 'here' : ''} ${dead && i === pos - 1 ? 'dead' : ''}"><span>${fx(m)}</span>${i === pos - 1 ? (dead ? sticker('car', 'car') : sticker('hen', 'hen')) : ''}</div>`).join('');
       const here = $('.here', road); if (here) road.scrollTo({ left: here.offsetLeft - road.clientWidth / 3, behavior: 'smooth' });
       $('[data-step]', ctx.panel).hidden = !r || r.over;
       if (pos) Sound.tone(dead ? 90 : 400 + pos * 40, .15, dead ? 'sawtooth' : 'triangle');
@@ -644,8 +644,7 @@ G.flip = ctx => {
 /* ---- Pierre feuille ciseaux ---- */
 G.rps = ctx => {
   const names = { rock: 'Pierre', paper: 'Feuille', scissors: 'Ciseaux' };
-  const art = { rock: 'pierre', paper: 'feuille', scissors: 'ciseaux' };
-  const svg = k => k ? obj(art[k]) : '<b>?</b>';
+  const svg = k => k ? sticker(k) : '<b>?</b>';
   let ap;
   ap = rounds(ctx, {
     stage: '<div class="rps"><div><div class="hand" data-you></div><small>Vous</small></div><em>contre</em><div><div class="hand" data-house></div><small>Maison</small></div></div><div class="slotmsg"></div>',

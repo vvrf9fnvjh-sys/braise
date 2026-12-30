@@ -14,12 +14,13 @@ function now(): int { return time() + (int)getenv('BRAISE_NOW_OFFSET'); }   // d
 
 function migrate(): void {
     $v = (int)db()->query('PRAGMA user_version')->fetchColumn();
-    if ($v >= 6) return;
+    if ($v >= 7) return;
     if ($v < 2) migrate_club();
     if ($v < 3) migrate_lang();
     if ($v < 4) migrate_social();
     if ($v < 5) migrate_tour();
-    migrate_tables();
+    if ($v < 6) migrate_tables();
+    migrate_party();
 }
 function migrate_lang(): void {
     tx(function () {
@@ -368,7 +369,7 @@ function extra_action(string $action): array {
         });
 
     case 'give': case 'ask':
-        $p = other($id, $in['to'] ?? 0); $amt = money_in($in['amount'] ?? null); $to = (int)$p['id'];
+        $p = other($id, $in['to'] ?? 0); $amt = money_in($in['amount'] ?? null); $to = (int)$p['id']; not_blocked($id, $to);
         return tx(function () use ($action, $id, $to, $amt) {
             $u = user_row($id);
             if (row('SELECT COUNT(*) n FROM messages WHERE sender_id=? AND created>?', [$id, time() - 30])['n'] >= 10) fail('Doucement, trop d’envois', 429);
@@ -494,6 +495,7 @@ function extra_action(string $action): array {
         $game = str_in('game'); if (!in_array($game, ['poker', 'blackjack'], true)) fail('Jeu inconnu');
         $amt = money_in($in['amount'] ?? null);
         $target = empty($in['to']) ? null : (int)other($id, $in['to'])['id'];
+        if ($target) not_blocked($id, $target);
         return tx(function () use ($id, $game, $amt, $target) {
             if (row("SELECT COUNT(*) n FROM duels WHERE a=? AND status='open'", [$id])['n'] >= 3) fail('Trois défis en attente au maximum');
             debit($id, $amt);

@@ -48,12 +48,12 @@ header{background:#141a27e6;-webkit-backdrop-filter:blur(14px);backdrop-filter:b
 .mt{border-radius:12px;background:linear-gradient(160deg,#4a5876,#2f3a53);box-shadow:0 5px 0 #1d2536,inset 0 1px 0 #ffffff2e;padding:0}
 .mt.gem{background:radial-gradient(circle,#1d4a44,#0b1018);padding:12%;border:0}.mt.bomb{padding:8%}.mt.boom{padding:0;background:radial-gradient(circle,#7a2a10,#2a0d12)}.mt.boom .obj{transform:scale(1.25)}
 .trow button{display:grid;place-items:center;padding:3px}.trow button .obj{height:32px}
-.lane{background:linear-gradient(90deg,#343c4e,#3f4860 50%,#343c4e)}.lane.start{background:linear-gradient(#3f8a4c,#25552e)}.hen{width:68px!important;height:68px!important;color:inherit}.car{width:92px!important;height:92px!important}
+.lane{background:linear-gradient(90deg,#343c4e,#3f4860 50%,#343c4e)}.lane.start{background:linear-gradient(#3f8a4c,#25552e)}
 .balloon{background:none;border-radius:0;width:120px;height:170px;position:relative}.balloon .obj{position:absolute;inset:0;transform:scale(1.02)}.balloon span{position:relative;margin-top:-52px;font-size:19px;text-shadow:0 2px 6px #000a}
 .balloon.safe{background:none}.balloon.safe .obj{filter:hue-rotate(125deg) brightness(1.15)}.balloon.popped .obj{opacity:0}.balloon.popped span{margin:0}
 .hole span{left:8%;width:84%;height:84%;bottom:-90%;background:none;border-radius:0}.hole span:before{display:none}.hole span .obj{object-position:bottom}.hole.up span{bottom:10%}
 .coin{width:190px;height:190px}.face .obj{filter:drop-shadow(0 8px 10px #0009)}.face,.face.tail{background:none;border:0}.trail span,.trail span.tails{background:none}
-.hand{width:122px;height:122px;background:radial-gradient(circle at 50% 30%,#33405e,#141b2a);border:2px solid #ffffff1c;overflow:hidden;padding:10px 10px 0}.hand .obj{object-position:bottom}[data-house] .obj{transform:scaleX(-1)}[data-pick] .obj{display:inline-block;width:34px;height:34px}
+.hand{width:122px;height:122px;background:radial-gradient(circle at 50% 30%,#33405e,#141b2a);border:2px solid #ffffff1c;}
 .sq.snake .obj{width:80%;height:80%}.sq{border:1px solid #ffffff12}
 .hist{position:relative;z-index:1}.huge{font-weight:900;text-shadow:0 4px 18px #0009}
 .nozzle{display:none}.pump{justify-content:flex-end;padding-bottom:24px}

@@ -74,7 +74,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-share]') &
 /* ---------- Coffre en 3D ---------- */
 async function chest3D(stage, color) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const face = n => `<i class="${n}"></i>`;
+  const face = n => `<i class="v3-${n}"></i>`;
   stage.innerHTML = `<div class="vault" style="--k:${color}"><div class="glow"></div><div class="cube">${['cf', 'cb', 'cl', 'cr', 'cu'].map(face).join('')}<div class="lid">${['lf', 'lb', 'll', 'lx', 'lt'].map(face).join('')}</div></div></div>`;
   const cube = $('.cube', stage), wait = ms => new Promise(r => setTimeout(r, ms));
   [0, 350, 650, 900, 1100].forEach((t, i) => setTimeout(() => stage.isConnected && Sound.tone(180 + i * 60, .08, 'triangle', .05), t));

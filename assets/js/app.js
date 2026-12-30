@@ -329,7 +329,7 @@ const PAGES = {
     let scope = 'global', by = 'fortune';
     const BY = { global: [['fortune', 'Fortune'], ['profit', 'Bénéfice'], ['wagered', 'Misé'], ['mult', 'Multiplicateur'], ['collection', 'Collection']], week: [['profit', 'Bénéfice'], ['wagered', 'Misé'], ['mult', 'Multiplicateur']] };
     BY.friends = BY.global;
-    page.innerHTML = '<h2>Classement</h2><div class="seg"><button data-s="global" class="on">Mondial · Top 100</button><button data-s="week">Hebdomadaire</button><button data-s="friends">Amis</button></div><div class="tabs"></div><div class="lb"></div>';
+    page.innerHTML = '<h2>Classement</h2><div class="seg"><button data-s="global" class="on">Top 100</button><button data-s="week">Hebdomadaire</button><button data-s="friends">Amis</button></div><div class="tabs"></div><div class="lb"></div>';
     const val = v => by === 'mult' ? fx(v) : (by === 'profit' && v > 0 ? '+' : '') + money(v);
     const load = async () => {
       try {

@@ -59,3 +59,4 @@ header{background:#141a27e6;-webkit-backdrop-filter:blur(14px);backdrop-filter:b
 .nozzle{display:none}.pump{justify-content:flex-end;padding-bottom:24px}
 .crash .huge{inset:9% auto auto 17%;font-size:clamp(38px,11vw,72px)}
 .casino .board .slot{background:#0003;box-shadow:none;padding:0}
+body{min-height:100vh;min-height:100lvh}

@@ -14,7 +14,7 @@ const CLUB = [['boutique', 'Boutique du pirate', 'Roulettes et thèmes', 'pirate
   ['prestige', 'Prestige', 'Yachts, îles, couronne', 'couronne', '#c8862f'], ['encheres', 'Enchère du jour', 'Un objet unique', 'chateau', '#b0246f'],
   ['argent', 'Virements', 'Envoyer ou demander', 'games/flip', '#13805c'],
   ['amis', 'Amis', 'Retrouvez vos joueurs', 'creatures/m6', '#2f7bff'], ['echanges', 'Échanges', 'Offrir ou troquer', 'weapons/rouille-or-0', '#7b4dff'], ['collection', 'Ma collection', 'Tout ce que vous possédez', 'chest-bois', '#44464b']];
-const clubGrid = () => `<div class="club">${CLUB.map(([r, t, s, i, c]) => `<a class="ctile" href="#/${r}" style="--c:${c}"><img src="assets/img/${i.includes('/') ? i : 'items/' + i}.webp" alt="" loading="lazy"><b>${t}</b><small>${s}</small></a>`).join('')}</div>`;
+const clubGrid = () => `<div class="club">${CLUB.map(([r, t, s, i, c]) => `<a class="ctile" href="#/${r}" style="--c:${c}"><img src="assets/img/${i.includes('/') ? i : 'items/' + i}.webp?v=18" alt="" loading="lazy"><b>${t}</b><small>${s}</small></a>`).join('')}</div>`;
 
 const dur = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${Math.max(0, s)} s`;
 const rtag = r => `<em class="rtag" style="--r:${RCOL[r]}">${RAR[r]}</em>`;
@@ -24,8 +24,8 @@ const head = (t, sub = '') => `<div class="ghead"><a href="#/club" class="ib" ar
 function syncBalance(v) { if (typeof v === 'number') App.setBalance(v); }
 
 /* ---------- Dessins ---------- */
-const pic = (name, cls = '') => `<img class="pic ${cls}" src="assets/img/items/${name}.webp" alt="" loading="lazy">`;
-const art2d = (dir, name) => `<img class="art2d" src="assets/img/${dir}/${name}.webp" alt="" decoding="async">`;
+const pic = (name, cls = '') => `<img class="pic ${cls}" src="assets/img/items/${name}.webp?v=18" alt="" loading="lazy">`;
+const art2d = (dir, name) => `<img class="art2d" src="assets/img/${dir}/${name}.webp?v=18" alt="" decoding="async">`;
 const typeName = t => t === 'smg' ? 'Blaster' : t[0].toUpperCase() + t.slice(1);
 const prestigeArt = (p, key) => key ? pic(key) : `<span class="pico" style="--r:${RCOL[p.rarity]}">${icon(p.icon)}</span>`;
 

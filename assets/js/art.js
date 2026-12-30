@@ -1,27 +1,21 @@
 'use strict';
-/* Dessins maison : autocollants des jeux et personnage 2D. */
-const STICKERS = {
-  rock: '<path d="M14 66 22 34 48 16l30 12 12 34-14 22H26Z" fill="#8f9bb3"/><path d="M22 34 48 16l4 26-24 10Z" fill="#c3ccdd"/><path d="m48 16 30 12-8 20-18-6Z" fill="#aab5ca"/><path d="M52 42 70 48l6 36H48L28 52Z" fill="#7f8ba5"/><path d="M70 48l8-20 12 34-14 22Z" fill="#66718b"/><path d="M28 52 48 84H26L14 66Z" fill="#6f7b95"/>',
-  paper: '<path d="M24 12h38l16 16v60H24Z" fill="#fff6e3"/><path d="M62 12v16h16Z" fill="#e2c999"/><path d="M34 40h34M34 52h34M34 64h34M34 76h20" stroke="#5aa2ff" stroke-width="4" stroke-linecap="round"/><path d="M34 26h16" stroke="#ff7a1a" stroke-width="5" stroke-linecap="round"/>',
-  scissors: '<path d="M26 10 56 58l-8 6L22 18Z" fill="#dfe7f5"/><path d="M74 10 44 58l8 6 26-46Z" fill="#b4c0d6"/><circle cx="50" cy="55" r="4" fill="#4a5876"/><g fill="none" stroke-width="8"><ellipse cx="33" cy="76" rx="11" ry="13" stroke="#ff4d6d" transform="rotate(28 33 76)"/><ellipse cx="67" cy="76" rx="11" ry="13" stroke="#ff7a1a" transform="rotate(-28 67 76)"/></g>',
-  hen: '<path d="M30 84v8m-7 0h12M54 84v8m-7 0h12" stroke="#ff9a1f" stroke-width="5" stroke-linecap="round"/><path d="M12 40c-6 26 10 46 34 46 26 0 38-18 36-40-1-18-12-28-24-28-14 0-18 14-24 22-7 8-16 8-22 0Z" fill="#ffd84a"/><path d="M26 58c4 14 22 16 30 4-8-2-10-12-20-12-5 0-9 3-10 8Z" fill="#f2ae1c"/><path d="M50 20c-4-8 2-13 7-8 2-8 11-7 11 0 6-2 9 5 4 10Z" fill="#ff4d5e"/><path d="m80 38 14 6-14 7Z" fill="#ff8a1f"/><path d="M78 52c6 2 5 12-1 12-5 0-6-8-3-12Z" fill="#ff4d5e"/><circle cx="68" cy="38" r="5.500" fill="#1b2130"/><circle cx="70" cy="36" r="1.800" fill="#fff"/>',
-  car: '<rect x="16" y="22" width="12" height="18" rx="5" fill="#141a27"/><rect x="72" y="22" width="12" height="18" rx="5" fill="#141a27"/><rect x="16" y="64" width="12" height="18" rx="5" fill="#141a27"/><rect x="72" y="64" width="12" height="18" rx="5" fill="#141a27"/><rect x="22" y="6" width="56" height="88" rx="20" fill="#ff4d3d"/><path d="M44 6h12v88H44Z" fill="#fff" opacity=".85"/><path d="M30 60c12-5 28-5 40 0l-5 14H35Z" fill="#21304f"/><path d="M33 22h34l3 9c-12 3-28 3-40 0Z" fill="#21304f"/><rect x="33" y="33" width="34" height="25" rx="8" fill="#d8301f"/><circle cx="33" cy="87" r="5" fill="#fff3b0"/><circle cx="67" cy="87" r="5" fill="#fff3b0"/>'
-};
-const sticker = (k, cls = '') => `<svg class="sticker ${cls}" viewBox="0 0 100 100" aria-hidden="true"><g stroke-linejoin="round">${STICKERS[k]}</g></svg>`;
-
+/* Dessins maison : personnage 2D. */
 /* ---------- Personnage : une suite de numéros, dans l'ordre de LOOK_KEYS ---------- */
 const LOOK_KEYS = ['skin', 'hair', 'hairc', 'eyes', 'mouth', 'top', 'topc', 'extra', 'back', 'kind', 'beard', 'mark'];
+/* Case « neutre » de chaque onglet : rien, ou la teinte grise du mannequin. */
+const LOOK_NONE = { skin: 8, hair: 0, hairc: 12, eyes: 10, mouth: 9, top: 12, topc: 12, extra: 0, back: 12, kind: 10, beard: 0, mark: 0 };
 const LOOK_TABS = ['kind', 'skin', 'hair', 'hairc', 'eyes', 'mouth', 'beard', 'mark', 'extra', 'top', 'topc', 'back'];
 const LOOK_NAMES = { skin: 'Peau', hair: 'Coiffure', hairc: 'Couleur des cheveux', eyes: 'Yeux', mouth: 'Bouche', top: 'Tenue', topc: 'Couleur de la tenue', extra: 'Accessoire', back: 'Fond', kind: 'Style', beard: 'Barbe', mark: 'Détails' };
-const L_SKIN = [['#ffe0c7', '#f0bd9a'], ['#f6c9a0', '#dfa273'], ['#dda06d', '#bf7f4c'], ['#b77643', '#955a2d'], ['#87512c', '#683b1c'], ['#5b351f', '#432513'], ['#fff0e6', '#f3cdb8'], ['#a8683f', '#874e2b']];
+const L_SKIN = [['#ffe0c7', '#f0bd9a'], ['#f6c9a0', '#dfa273'], ['#dda06d', '#bf7f4c'], ['#b77643', '#955a2d'], ['#87512c', '#683b1c'], ['#5b351f', '#432513'], ['#fff0e6', '#f3cdb8'], ['#a8683f', '#874e2b'], ['#d3dae6', '#aab4c6']];
 /* Teintes des autres styles : même numéro que la peau */
-const L_FUR = [['#f5a94e', '#d5822a'], ['#9aa3b8', '#717b93'], ['#f6ecda', '#d9c6a6'], ['#4a4a5e', '#33334a'], ['#c08552', '#97623a'], ['#f2b8c6', '#d98ea2'], ['#ffffff', '#d5dbe8'], ['#7fb2ff', '#5488dd']];
+const L_FUR = [['#f5a94e', '#d5822a'], ['#9aa3b8', '#717b93'], ['#f6ecda', '#d9c6a6'], ['#4a4a5e', '#33334a'], ['#c08552', '#97623a'], ['#f2b8c6', '#d98ea2'], ['#ffffff', '#d5dbe8'], ['#7fb2ff', '#5488dd'], ['#d3dae6', '#aab4c6']];
 const L_ODD = { 5: [['#c3ccdd', '#8f9ab2'], ['#ffd34d', '#d79c12'], ['#6fd3e8', '#3a9fb8'], ['#ff8a7a', '#d2574a'], ['#a996ff', '#7a62dd'], ['#59617a', '#3c4359'], ['#f3f6fc', '#c2cadb'], ['#7fe0a4', '#48ab6e']],
   6: [['#8fe06a', '#5fb23f'], ['#6fe3cf', '#38ad99'], ['#c79bff', '#9466da'], ['#ffd05c', '#d69c22'], ['#ff9cc8', '#d9689a'], ['#7fb8ff', '#4a86d8'], ['#dfe6f2', '#aab5ca'], ['#ff9a6a', '#d5693a']],
-  7: Array(8).fill(['#f4f1e6', '#cfc9b6']), 8: [['#e8483f', '#b52a28'], ['#a44be0', '#7728ae'], ['#ff7a3a', '#cc4f16'], ['#4b6bea', '#2b46b4'], ['#c22f5c', '#8d1a3e'], ['#4a3a55', '#2f2338'], ['#f3dede', '#cfa9a9'], ['#2fa88a', '#1a7560']] };
-const L_HAIR = ['#1d1a20', '#4b2c1a', '#8a5227', '#e0ac4c', '#c8452a', '#d7dbe4', '#4d8dff', '#ff5fa8', '#6b1f2a', '#f4e3b2', '#37c98b', '#9b5cff'];
-const L_TOP = ['#ff7a1a', '#e2364a', '#7b4dff', '#2f7bff', '#14b8a6', '#2fa84f', '#f3f5fa', '#262d3d', '#ffd34d', '#ff8fc4', '#7a4a2b', '#8fe06a'];
-const L_BACK = ['#39466a', '#7a2f45', '#1f6b5c', '#5b3f9e', '#a33612', '#a8740f', '#2f7bff', '#ff8fb5', '#1a2036', '#e8b84a', '#0f4f6e', '#2b1650'];
+  7: Array.from({ length: 8 }, () => ['#f4f1e6', '#cfc9b6']), 8: [['#e8483f', '#b52a28'], ['#a44be0', '#7728ae'], ['#ff7a3a', '#cc4f16'], ['#4b6bea', '#2b46b4'], ['#c22f5c', '#8d1a3e'], ['#4a3a55', '#2f2338'], ['#f3dede', '#cfa9a9'], ['#2fa88a', '#1a7560']] };
+for (const k in L_ODD) L_ODD[k].push(['#d3dae6', '#aab4c6']);
+const L_HAIR = ['#1d1a20', '#4b2c1a', '#8a5227', '#e0ac4c', '#c8452a', '#d7dbe4', '#4d8dff', '#ff5fa8', '#6b1f2a', '#f4e3b2', '#37c98b', '#9b5cff', '#8b94a8'];
+const L_TOP = ['#ff7a1a', '#e2364a', '#7b4dff', '#2f7bff', '#14b8a6', '#2fa84f', '#f3f5fa', '#262d3d', '#ffd34d', '#ff8fc4', '#7a4a2b', '#8fe06a', '#8b94a8'];
+const L_BACK = ['#39466a', '#7a2f45', '#1f6b5c', '#5b3f9e', '#a33612', '#a8740f', '#2f7bff', '#ff8fb5', '#1a2036', '#e8b84a', '#0f4f6e', '#2b1650', '#56627c'];
 function character(code) {
   const v = String(code).split('.').map(Number), o = Object.fromEntries(LOOK_KEYS.map((k, i) => [k, v[i] || 0]));
   const [s, d] = (L_ODD[o.kind] || (o.kind ? L_FUR : L_SKIN))[o.skin] || L_SKIN[0], hc = L_HAIR[o.hairc] || L_HAIR[0], t = L_TOP[o.topc] || L_TOP[0], ink = '#1b2130';
@@ -45,8 +39,8 @@ function character(code) {
     `<path d="${body}" fill="#f3f5fa"/><path d="M39 74c3 9 19 9 22 0Z" fill="${s}"/><path d="M28 75v12h44V75l-7-1v7H35v-7ZM26 86h48v16H26Z" fill="${t}"/><circle cx="32" cy="88" r="2" fill="#ffd34d"/><circle cx="68" cy="88" r="2" fill="#ffd34d"/>`,
     `<path d="${body}" fill="${t}"/><path d="M39 74c3 11 19 11 22 0Z" fill="${s}"/><path d="M50 84v16M43 90h14" stroke="#fff" stroke-width="0"/><path d="M42 88h16l-2 10H44Z" fill="#fff"/><path d="M46 91h8" stroke="${t}" stroke-width="2"/>`,
     `<path d="${body}" fill="#262d3d"/><path d="M40 74h20l-4 28H44Z" fill="${t}"/><path d="m40 74-10 4 8 8-3 4 10 12ZM60 74l10 4-8 8 3 4-10 12Z" fill="#10141f"/><g fill="#d5dbe8"><circle cx="30" cy="92" r="1.600"/><circle cx="70" cy="92" r="1.600"/></g>`,
-    `<path d="${body}" fill="#e9eef8"/><path d="M36 72h28v8q-14 8-28 0Z" fill="${t}"/><path d="M38 88h24v10H38Z" fill="#c2cadb"/><circle cx="44" cy="93" r="2" fill="#e2364a"/><circle cx="50" cy="93" r="2" fill="#ffd34d"/><circle cx="56" cy="93" r="2" fill="#2fa84f"/>`][o.top] || '';
-  const eye = [`<circle cx="41" cy="47" r="3.200" fill="${ink}"/><circle cx="59" cy="47" r="3.200" fill="${ink}"/>`,
+    `<path d="${body}" fill="#e9eef8"/><path d="M36 72h28v8q-14 8-28 0Z" fill="${t}"/><path d="M38 88h24v10H38Z" fill="#c2cadb"/><circle cx="44" cy="93" r="2" fill="#e2364a"/><circle cx="50" cy="93" r="2" fill="#ffd34d"/><circle cx="56" cy="93" r="2" fill="#2fa84f"/>`, `<path d="${body}" fill="${t}"/>`][o.top] || '';
+  const eye = [[41, 59].map(x => `<ellipse cx="${x}" cy="47" rx="4" ry="5.400" fill="${ink}"/><path d="M${x - 3} 48.500a3 3.600 0 0 0 6 0Z" fill="#6f7fe0"/><circle cx="${x + 1.300}" cy="44.600" r="1.600" fill="#fff"/><circle cx="${x - 1.400}" cy="49.800" r=".8" fill="#fff"/>`).join('') + `<path d="M36 39.500q4.500-3 8.500-.8M64 39.500q-4.500-3-8.500-.8" fill="none" stroke="${ink}" stroke-width="1.700" stroke-linecap="round"/>`,
     `<path d="M36.500 48c2-5 7-5 9 0M54.500 48c2-5 7-5 9 0" fill="none" stroke="${ink}" stroke-width="2.600" stroke-linecap="round"/>`,
     `<g fill="#fff"><circle cx="41" cy="47" r="5.500"/><circle cx="59" cy="47" r="5.500"/></g><circle cx="42" cy="47" r="2.800" fill="${ink}"/><circle cx="58" cy="47" r="2.800" fill="${ink}"/>`,
     `<path d="M36 46h10M54 46h10" stroke="${ink}" stroke-width="2.600" stroke-linecap="round"/><path d="M38 47a3.200 3.200 0 0 0 6 0M56 47a3.200 3.200 0 0 0 6 0" fill="${ink}"/>`,
@@ -85,7 +79,7 @@ function character(code) {
     '<g transform="rotate(-24 35 57)"><rect x="29" y="54" width="12" height="6" rx="3" fill="#f0c090"/><path d="M33 54h4v6h-4Z" fill="#dda06d"/></g>', '<path d="M30 53h9M30 57h9M61 53h9M61 57h9" stroke="#2f7bff" stroke-width="2.200" stroke-linecap="round"/>', '<path d="m65 54 1.500 3 3.300.4-2.400 2.300.6 3.300-3-1.600-3 1.600.6-3.300-2.400-2.300 3.300-.4Z" fill="#ffc531"/>',
     '<path d="m40 36 4 9-4 12-3-12ZM60 36l4 9-4 12-3-12Z" fill="#e2364a" opacity=".75"/>'][o.mark] || '';
   const face = 'M28 44c0-26 44-26 44 0 0 17-9 27-22 27S28 61 28 44Z', skull = `<path d="${face}" fill="${s}"/>`, muzzle = '<ellipse cx="50" cy="60" rx="13" ry="9" fill="#fff" opacity=".85"/>', nose = c => `<path d="M46 51.500h8c0 3-2 5-4 5s-4-2-4-5Z" fill="${c}"/>`;
-  const human = `<circle cx="28" cy="49" r="5" fill="${d}"/><circle cx="72" cy="49" r="5" fill="${d}"/>${skull}<g fill="#ff6a5a" opacity=".22"><circle cx="35" cy="56" r="4.500"/><circle cx="65" cy="56" r="4.500"/></g><path d="M50 49v5" stroke="${d}" stroke-width="2.600" stroke-linecap="round"/>`;
+  const human = `<circle cx="28" cy="49" r="5" fill="${d}"/><circle cx="72" cy="49" r="5" fill="${d}"/>${skull}<g fill="#ff6a5a" opacity=".3" stroke="none"><circle cx="35" cy="56" r="4.500"/><circle cx="65" cy="56" r="4.500"/></g><path d="m50 51-1.500 3h2" fill="none" stroke="${d}" stroke-width="1.700" stroke-linecap="round"/>`;
   const head = [human,
     `<path d="M27 40 25 12l19 12ZM73 40l2-28-19 12Z" fill="${s}"/><path d="M30 30 29 18l9 6ZM70 30l1-12-9 6Z" fill="#ff9fb0"/>${skull}<path d="M46 26v7M50 25v9M54 26v7" stroke="${d}" stroke-width="2.200" stroke-linecap="round"/>${muzzle}${nose('#ff7f96')}<path d="M33 56l-14-3M33 60l-14 2M67 56l14-3M67 60l14 2" stroke="${d}" stroke-width="1.300" stroke-linecap="round"/>`,
     `<path d="M26 42 21 8l23 17ZM74 42l5-34-23 17Z" fill="${s}"/><path d="M29 28 25 14l12 9ZM71 28l4-14-12 9Z" fill="${ink}"/>${skull}<path d="M28.500 50c8-2 15 4 21.500 6 6.500-2 13.500-8 21.500-6-2 13-10 21-21.500 21S30.500 63 28.500 50Z" fill="#fff"/>${nose(ink)}`,
@@ -95,8 +89,12 @@ function character(code) {
     `<path d="M40 24c-2-8-6-12-10-13M60 24c2-8 6-12 10-13" fill="none" stroke="${d}" stroke-width="2.600"/><circle cx="29" cy="10" r="4" fill="${s}"/><circle cx="71" cy="10" r="4" fill="${s}"/><path d="M23 40c0-28 54-28 54 0 0 16-14 32-27 32S23 56 23 40Z" fill="${s}"/><ellipse cx="38" cy="29" rx="6" ry="3.500" fill="#fff" opacity=".35" transform="rotate(-30 38 29)"/><path d="M48.500 53v1M51.500 53v1" stroke="${d}" stroke-width="1.800" stroke-linecap="round"/>`,
     `<path d="M26 42c0-26 48-26 48 0 0 9-3 13-8 16v9c0 5-32 5-32 0v-9c-5-3-8-7-8-16Z" fill="${s}"/><g fill="${d}"><circle cx="40.500" cy="47" r="8"/><circle cx="59.500" cy="47" r="8"/></g><path d="m50 51-3 5h6Z" fill="${ink}"/>`,
     `<path d="M31 32C22 28 18 18 22 7c4 8 10 12 18 16ZM69 32c9-4 13-14 9-25-4 8-10 12-18 16Z" fill="#f4ead2"/><path d="m28 44-10-6 4 14ZM72 44l10-6-4 14Z" fill="${d}"/>${skull}<path d="M50 49v5" stroke="${d}" stroke-width="2.600" stroke-linecap="round"/>`,
-    `<path d="M36 30C26 14 28-4 35-4s12 16 9 32ZM64 30c10-16 8-34 1-34s-12 16-9 32Z" fill="${s}"/><path d="M37 24c-5-11-4-21-2-21s6 11 5 21ZM63 24c5-11 4-21 2-21s-6 11-5 21Z" fill="#ffb0c0"/>${skull}${muzzle}${nose('#ff7f96')}<path d="M47 63.500h6v5h-6Z" fill="#fff" stroke="${d}" stroke-width="1"/>`][o.kind] || human;
+    `<path d="M36 30C26 14 28-4 35-4s12 16 9 32ZM64 30c10-16 8-34 1-34s-12 16-9 32Z" fill="${s}"/><path d="M37 24c-5-11-4-21-2-21s6 11 5 21ZM63 24c5-11 4-21 2-21s-6 11-5 21Z" fill="#ffb0c0"/>${skull}${muzzle}${nose('#ff7f96')}<path d="M47 63.500h6v5h-6Z" fill="#fff" stroke="${d}" stroke-width="1"/>`, `<circle cx="28" cy="49" r="5" fill="${d}"/><circle cx="72" cy="49" r="5" fill="${d}"/>${skull}`][o.kind] || human;
   const locks = !hat ? `<g fill="${hc}">${hair}</g>` : o.hair && o.hair !== 8 ? `<path d="M28 32h5v13l-4 3ZM72 32h-5v13l4 3Z" fill="${hc}"/>` : '';
-  return `<svg class="me2d" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><path d="M0 0h100v100H0Z" fill="${L_BACK[o.back] || L_BACK[0]}"/>${back}${behind}<path d="M42 62h16v16c-4 5-12 5-16 0Z" fill="${d}"/>${top}
-    ${head}${mark}${eye}${beard ? `<g fill="${hc}">${beard}</g>` : ''}${mouth}${locks}${extra}</svg>`;
+  /* Trait et ombres façon animé, communs à toutes les pièces */
+  const ol = body => body ? `<g stroke="#241a30" stroke-width="1.300" stroke-linejoin="round">${body}</g>` : '';
+  const shade = o.kind !== 5 ? `<path d="M71.500 40c.8 18-9 30.500-21.500 30.500 9-4 16-14 17-29Z" fill="${d}" opacity=".45"/>` + (o.hair && !hat && o.hair !== 8 ? `<path d="M30 41c12-9 28-9 40 0v3c-12-7-28-7-40 0Z" fill="${d}" opacity=".6"/>` : '') : '';
+  const shine = o.hair && !hat && ![2, 8, 14, 15].includes(o.hair) ? '<path d="M37 25.500q6-4.500 13-4.500M54 21.300q3 .4 5 1.500" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" opacity=".45"/>' : '';
+  return `<svg class="me2d" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><path d="M0 0h100v100H0Z" fill="${L_BACK[o.back] || L_BACK[0]}"/>${back}${ol(behind + `<path d="M42 62h16v16c-4 5-12 5-16 0Z" fill="${d}"/>` + top)}
+    ${ol(head)}${shade}${mark}${eye}${ol(beard && `<g fill="${hc}">${beard}</g>`)}${mouth}${ol(locks)}${shine}${ol(extra)}</svg>`;
 }

@@ -1,6 +1,6 @@
-.sticker{display:block;width:100%;height:100%;filter:drop-shadow(0 5px 5px #0007)}
-.hand{padding:20px;overflow:visible}[data-pick] .sticker{display:inline-block;width:30px;height:30px;vertical-align:middle}[data-house] .sticker{transform:scaleX(-1)}
-svg.hen{width:62px!important;height:62px!important}svg.car{width:84px!important;height:84px!important}
+.hand{padding:20px;overflow:visible}[data-pick] .obj{display:inline-block;width:32px;height:32px;vertical-align:middle}[data-house] .obj{transform:scaleX(-1)}
+img.hen{width:62px;height:62px}img.car{width:84px;height:84px}
+.mk2{width:100%}.mk2 .btn{width:100%}.nopart{display:grid;place-items:center;color:var(--mut)}.nopart svg{width:44%;height:44%}
 .me2d{display:block;width:100%;height:100%;border-radius:50%}
 /* Compte */
 .codebox{display:block;font:800 26px/1 ui-monospace,Menlo,monospace;letter-spacing:1px;padding:18px 8px;border:2px dashed #ffc53d;border-radius:14px;background:#0003;margin:10px 0;user-select:all;-webkit-user-select:all}

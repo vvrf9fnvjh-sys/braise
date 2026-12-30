@@ -6,7 +6,7 @@ h1,h2,h3{letter-spacing:-.3px}h3{font-size:18px;font-weight:800}
 .obj{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;pointer-events:none}
 
 /* ---------- Logo ---------- */
-.logo .brandmark{width:28px;height:30px;filter:drop-shadow(0 0 9px #ff7a1a88)}.logo.big .brandmark{width:54px;height:58px;animation:ember 2.4s infinite alternate}
+.logo .brandmark{width:38px;height:38px}.logo.big .brandmark{width:92px;height:92px;animation:ember 2.4s infinite alternate}
 .logo.big span{background:linear-gradient(180deg,#fff,#ffd9a8);-webkit-background-clip:text;background-clip:text;color:transparent}
 @keyframes ember{from{filter:drop-shadow(0 0 6px #ff7a1a66)}to{filter:drop-shadow(0 0 20px #ff7a1acc)}}
 

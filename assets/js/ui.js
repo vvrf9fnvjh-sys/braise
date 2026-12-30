@@ -58,13 +58,11 @@ const P = {
 };
 const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${P[n] || P.star}"/></svg>`;
 
-/* Logo : un dé dont les faces rougeoient comme une braise. */
-const LOGO = `<svg class="brandmark" viewBox="0 0 48 52" aria-hidden="true"><path d="M24 2 45 14 24 26 3 14Z" fill="#ffd27a"/><path d="M3 14 24 26v24L3 38Z" fill="#ff8a1f"/><path d="M45 14 24 26v24l21-12Z" fill="#c2310f"/>
-  <path d="M24 2 45 14v24L24 50 3 38V14Z" fill="none" stroke="#fff3d6" stroke-opacity=".35"/><ellipse cx="24" cy="14" rx="5" ry="3" fill="#7a1a06"/>
-  <g fill="#fff3d6"><ellipse cx="9" cy="24" rx="2.600" ry="3.600" transform="rotate(-20 9 24)"/><ellipse cx="18" cy="40" rx="2.600" ry="3.600" transform="rotate(-20 18 40)"/><ellipse cx="39.500" cy="22.500" rx="2.500" ry="3.500" transform="rotate(20 39.500 22.500)"/><ellipse cx="34.500" cy="32" rx="2.500" ry="3.500" transform="rotate(20 34.500 32)"/><ellipse cx="29.500" cy="41.500" rx="2.500" ry="3.500" transform="rotate(20 29.500 41.500)"/></g></svg>`;
+/* Logo : un dé en feu. */
+const LOGO_SRC = 'assets/img/app/logo.webp?v=18', LOGO = `<img class="brandmark" src="${LOGO_SRC}" alt="" draggable="false">`;
 const brand = big => `<div class="logo ${big ? 'big' : ''}">${LOGO}<span>Braise</span></div>`;
 /* Objets en image (planches découpées) */
-const obj = (name, cls = '') => `<img class="obj ${cls}" src="assets/img/objets/${name}.webp" alt="" draggable="false">`;
+const obj = (name, cls = '') => `<img class="obj ${cls}" src="assets/img/objets/${name}.webp?v=18" alt="" draggable="false">`;
 
 const AVATAR_ICONS = ['flame','crown','gem','star','bolt','skull','rocket','clover','shield','moon','spade','dice'];
 const AVATAR_COLORS = ['#ff7a1a','#ff4d6d','#b86bff','#5b8cff','#22c7e8','#21d07a','#f5c542','#8c9bb5'];

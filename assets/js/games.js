@@ -2,22 +2,22 @@
 /* ---------------- Catalogue ---------------- */
 const GAMES = [
   // id, nom, catégorie, icône, couleurs
-  ['dice','Dice','arcade','dice','#7b4dff','#2a1a6b'], ['limbo','Limbo','arcade','rocket','#ff6a3d','#7a1f2b'],
-  ['crash','Crash','arcade','chart','#ff9f1a','#8a3200'], ['mines','Mines','arcade','bomb','#2f7bff','#122a66'],
-  ['plinko','Plinko','arcade','drop','#ff3d8b','#6b0f45'], ['keno','Keno','table','grid','#14b8a6','#064e4a'],
-  ['blackjack','Blackjack','cartes','cards','#1fa463','#0a3d28'], ['roulette','Roulette','table','wheel','#d7263d','#4a0c17'],
-  ['baccarat','Baccarat','cartes','crown','#b8860b','#4a3300'], ['hilo','Hi-Lo','cartes','up','#3ec46d','#14532d'],
-  ['videopoker','Vidéo Poker','cartes','spade','#4059ad','#141d45'], ['wheel','Wheel','table','wheel','#f5b700','#7a4a00'],
-  ['tower','Dragon Tower','arcade','egg','#e8572a','#571508'], ['diamonds','Diamonds','arcade','gem','#22c7e8','#0b3f66'],
-  ['chicken','Chicken','arcade','bird','#f7c948','#8a4b08'], ['pump','Pump','arcade','drop','#ef476f','#5a0f2e'],
-  ['flip','Flip','classique','coin','#f0a202','#6b3a00'], ['rps','Pierre Feuille Ciseaux','classique','hand','#8d5bd6','#32165c'],
-  ['snakes','Snakes','arcade','snake','#57cc04','#1d4d00'], ['darts','Darts','classique','target','#c1121f','#3d0309'],
-  ['slide','Slide','arcade','bolt','#00b4d8','#023e8a'], ['drill','Drill','arcade','drill','#c77b30','#4a2408'],
-  ['moles','Taupes','classique','target','#a47148','#3f2a14'], ['bars','Bars','classique','bars','#6c7aee','#232a6b'],
-  ['tarot','Tarot','cartes','moon','#7209b7','#240046'], ['cases','Cases','classique','box','#3a86ff','#0a2a6b'],
-  ['packs','Packs','cartes','cards','#ff006e','#5c0028'], ['primedice','Prime Dice','classique','dice','#38b000','#0f4a00'],
-  ['scarab','Scarabée d’or','slots','shield','#d4a017','#3d2b00'], ['grimoire','Grimoire Ancien','slots','star','#8b2fc9','#2b0a45'],
-  ['samurai','Lame d’Azur','slots','bolt','#1e6fd9','#08224d']
+  ['dice','Dice','arcade','dice','#562a83','#1b0d29'], ['limbo','Limbo','arcade','rocket','#f8c06c','#4f3d22'],
+  ['crash','Crash','arcade','chart','#d45321','#431a0a'], ['mines','Mines','arcade','bomb','#277ac7','#0c273f'],
+  ['plinko','Plinko','arcade','drop','#ea5a91','#4a1c2e'], ['keno','Keno','table','grid','#1992a2','#082e33'],
+  ['blackjack','Blackjack','cartes','cards','#1f8554','#092a1a'], ['roulette','Roulette','table','wheel','#931d2f','#2f090f'],
+  ['baccarat','Baccarat','cartes','crown','#a05828','#331c0c'], ['hilo','Hi-Lo','cartes','up','#267f42','#0c2815'],
+  ['videopoker','Vidéo Poker','cartes','spade','#1e3163','#090f1f'], ['wheel','Wheel','table','wheel','#f7c43e','#4f3e13'],
+  ['tower','Dragon Tower','arcade','egg','#e69d70','#493223'], ['diamonds','Diamonds','arcade','gem','#1ea5c2','#09343e'],
+  ['chicken','Chicken','arcade','bird','#a7874b','#352b18'], ['pump','Pump','arcade','drop','#cf2f73','#420f24'],
+  ['flip','Flip','classique','coin','#bd4e44','#3c1815'], ['rps','Pierre Feuille Ciseaux','classique','hand','#2fa0bd','#0f333c'],
+  ['snakes','Snakes','arcade','snake','#42b188','#15382b'], ['darts','Darts','classique','target','#4365ce','#152041'],
+  ['slide','Slide','arcade','bolt','#2d2564','#0e0b20'], ['drill','Drill','arcade','drill','#86512e','#2a190e'],
+  ['moles','Taupes','classique','target','#f7a63e','#4f3513'], ['bars','Bars','classique','bars','#151845','#060716'],
+  ['tarot','Tarot','cartes','moon','#30275d','#0f0c1d'], ['cases','Cases','classique','box','#ac482e','#37170e'],
+  ['packs','Packs','cartes','cards','#227da7','#0b2835'], ['primedice','Prime Dice','classique','dice','#319b62','#0f311f'],
+  ['scarab','Scarabée d’or','slots','shield','#af7f4f','#382819'], ['grimoire','Grimoire Ancien','slots','star','#4c203e','#180a13'],
+  ['samurai','Lame d’Azur','slots','bolt','#122645','#050c16']
 ].map(([id, name, cat, ic, c1, c2]) => ({ id, name, cat, ic, c1, c2 }));
 const GAME = Object.fromEntries(GAMES.map(g => [g.id, g]));
 
@@ -422,7 +422,7 @@ G.darts = ctx => {
 /* ---- Cases ---- */
 const tier = m => m >= 10 ? 't4' : m >= 2 ? 't3' : m >= 1 ? 't2' : 't1';
 G.cases = ctx => {
-  const tile = m => `<div class="tile ${tier(m)}"><img class="obj" src="assets/img/items/${{ t1: 'crate', t2: 'chest-bois', t3: 'chest-argent', t4: 'chest-or' }[tier(m)]}.webp" alt=""><b>${fx(m)}</b></div>`;
+  const tile = m => `<div class="tile ${tier(m)}"><img class="obj" src="assets/img/items/${{ t1: 'crate', t2: 'chest-bois', t3: 'chest-argent', t4: 'chest-or' }[tier(m)]}.webp?v=18" alt=""><b>${fx(m)}</b></div>`;
   const preview = () => { const t = ctx.cfg.cases[ctx.val('difficulty')]; $('.strip', ctx.stage).innerHTML = [...t.mults, ...t.mults].map(tile).join('');
     $('.legend', ctx.stage).innerHTML = t.mults.map((m, i) => `<span>${fx(m)} <small>${t.weights[i]} %</small></span>`).join(''); $('.strip', ctx.stage).style.transform = 'none'; };
   instant(ctx, {
@@ -574,8 +574,8 @@ G.chicken = ctx => {
     params: () => ({ difficulty: ctx.val('difficulty') }),
     draw(r) {
       const d = r ? r.difficulty : ctx.val('difficulty'), pos = r ? r.steps : 0, dead = r?.over && !r.won, road = $('.road', ctx.stage);
-      road.innerHTML = `<div class="lane start ${pos === 0 ? 'here' : ''}">${pos === 0 ? sticker('hen', 'hen') : ''}</div>` + mults(d).map((m, i) =>
-        `<div class="lane ${i < pos ? 'done' : ''} ${i === pos - 1 ? 'here' : ''} ${dead && i === pos - 1 ? 'dead' : ''}"><span>${fx(m)}</span>${i === pos - 1 ? (dead ? sticker('car', 'car') : sticker('hen', 'hen')) : ''}</div>`).join('');
+      road.innerHTML = `<div class="lane start ${pos === 0 ? 'here' : ''}">${pos === 0 ? obj('poussin', 'hen') : ''}</div>` + mults(d).map((m, i) =>
+        `<div class="lane ${i < pos ? 'done' : ''} ${i === pos - 1 ? 'here' : ''} ${dead && i === pos - 1 ? 'dead' : ''}"><span>${fx(m)}</span>${i === pos - 1 ? (dead ? obj('voiture', 'car') : obj('poussin', 'hen')) : ''}</div>`).join('');
       const here = $('.here', road); if (here) road.scrollTo({ left: here.offsetLeft - road.clientWidth / 3, behavior: 'smooth' });
       $('[data-step]', ctx.panel).hidden = !r || r.over;
       if (pos) Sound.tone(dead ? 90 : 400 + pos * 40, .15, dead ? 'sawtooth' : 'triangle');
@@ -644,7 +644,7 @@ G.flip = ctx => {
 /* ---- Pierre feuille ciseaux ---- */
 G.rps = ctx => {
   const names = { rock: 'Pierre', paper: 'Feuille', scissors: 'Ciseaux' };
-  const svg = k => k ? sticker(k) : '<b>?</b>';
+  const svg = k => k ? obj({ rock: 'pierre', paper: 'feuille', scissors: 'ciseaux' }[k]) : '<b>?</b>';
   let ap;
   ap = rounds(ctx, {
     stage: '<div class="rps"><div><div class="hand" data-you></div><small>Vous</small></div><em>contre</em><div><div class="hand" data-house></div><small>Maison</small></div></div><div class="slotmsg"></div>',
@@ -760,7 +760,7 @@ G.videopoker = ctx => {
 /* ---- Crash ---- */
 G.crash = ctx => {
   let ap, raf = 0, poll = 0, t0 = 0, round = null;
-  const K = 0.15, ship = new Image(), boom = new Image(); ship.src = 'assets/img/objets/fusee.webp'; boom.src = 'assets/img/objets/explosion.webp';
+  const K = 0.15, ship = new Image(), boom = new Image(); ship.src = 'assets/img/objets/fusee.webp?v=18'; boom.src = 'assets/img/objets/explosion.webp?v=18';
   const stop = () => { cancelAnimationFrame(raf); clearInterval(poll); raf = poll = 0; };
   function curve(mult, color) {
     const c = $('canvas', ctx.stage).getContext('2d'), W = 700, H = 420;

@@ -9,7 +9,7 @@ Object.assign(PAGES, {
       try {
         const r = await api('lobby'); if (!page.isConnected) return;
         const n = k => r.count[k] || 0, who = k => `<em>${n(k)} en jeu</em>`;
-        $('.lobby', page).innerHTML = `<a class="hall bj" href="#/table/blackjack">${cardHTML(0, 'mini')}${cardHTML(12, 'mini')}<b>Blackjack</b><small>Contre le croupier · mises de 1 € à 1 000 €</small>${who('blackjack0')}</a>
+        $('.lobby', page).innerHTML = `<a class="hall bj" href="#/table/blackjack">${cardHTML(0, 'mini')}${cardHTML(12, 'mini')}<b>Blackjack</b><small>Contre le croupier · mises de 1 à 1 000 Braises</small>${who('blackjack0')}</a>
           <h3>Poker Texas Hold’em</h3>${r.levels.map((l, i) => `<a class="hall pk" href="#/table/poker/${i}"><b>Blindes ${money(l.small)} / ${money(l.big)}</b><small>Cave ${money(l.buy)} · il faut au moins 2 joueurs</small>${who('poker' + i)}</a>`).join('')}`;
       } catch (e) { oops(e); }
     };
@@ -165,7 +165,7 @@ G.roulette = ctx => {
   instant(ctx, {
     noBet: true, label: 'Lancer la bille',
     fields: `<div class="f">Valeur du jeton${chips([0.1, 0.5, 1, 5, 25, 100], 1)}</div>
-      <p class="hint">Total sur le tapis : <b data-tot>0,00 €</b></p><div class="row"><button class="btn ghost" data-undo>Annuler</button><button class="btn ghost" data-x2>Doubler</button><button class="btn ghost" data-clear>Effacer</button></div>`,
+      <p class="hint">Total sur le tapis : <b data-tot>0,00 \ue0b5</b></p><div class="row"><button class="btn ghost" data-undo>Annuler</button><button class="btn ghost" data-x2>Doubler</button><button class="btn ghost" data-clear>Effacer</button></div>`,
     stage: `<div class="roulette" style="${wheelVars(App.me.wheel)}"><div class="rwood"><div class="wheelbox">${wheelSVG(App.me.wheel, 'spin')}<div class="orbit"><i class="ball"></i></div></div><div class="hub">–</div></div>
       <div class="rtable">${layout}</div></div>`,
     params: () => ({ bets }),
@@ -205,9 +205,9 @@ G.roulette = ctx => {
 /* ---------- Traductions ---------- */
 Object.assign(EN, {
   'Tables en direct': 'Live tables', 'Blackjack et poker à 4': 'Blackjack and poker for 4', 'Jusqu’à 4 joueurs par table. Les joueurs connectés au même moment se retrouvent ensemble.': 'Up to 4 players per table. Players online at the same time sit together.',
-  'Contre le croupier · mises de 1 € à 1 000 €': 'Against the dealer · bets from 1 € to 1,000 €', 'Poker Texas Hold’em': 'Texas Hold’em poker', 'Jouer en direct à 4': 'Play live with 4', 'Jouer à une table': 'Play at a table',
+  'Contre le croupier · mises de 1 à 1 000 Braises': 'Against the dealer · bets from 1 to 1,000 Braises', 'Poker Texas Hold’em': 'Texas Hold’em poker', 'Jouer en direct à 4': 'Play live with 4', 'Jouer à une table': 'Play at a table',
   'Vous avez quitté la table.': 'You left the table.', 'S’asseoir': 'Sit down', 'Place libre': 'Free seat', 'Mise': 'Bet', 'Faites vos jeux': 'Place your bets', 'Posez votre mise pour lancer la main': 'Place a bet to start the hand', 'Résultat de la main': 'Hand result',
-  'Miser': 'Bet', 'Blackjack !': 'Blackjack!', 'Au tour des autres joueurs.': 'Other players are playing.', 'La prochaine main arrive.': 'Next hand coming.', 'Les mises sont fermées': 'Betting is closed', 'Mise entre 1 € et 1 000 €': 'Bet between 1 € and 1,000 €', 'Ce n’est pas votre tour': 'It is not your turn',
+  'Miser': 'Bet', 'Blackjack !': 'Blackjack!', 'Au tour des autres joueurs.': 'Other players are playing.', 'La prochaine main arrive.': 'Next hand coming.', 'Les mises sont fermées': 'Betting is closed', 'Mise entre 1 et 1 000 Braises': 'Bet between 1 and 1,000 Braises', 'Ce n’est pas votre tour': 'It is not your turn',
   'En attente d’un deuxième joueur': 'Waiting for a second player', 'La main commence': 'The hand is starting', 'Invitez un ami : il rejoindra cette table.': 'Invite a friend: they will join this table.', 'Se coucher': 'Fold', 'Parole': 'Check', 'Suit': 'Calls', 'Relance': 'Raises', 'Couché': 'Folded', 'Tapis': 'All in',
   'Il faut suivre ou se coucher': 'You must call or fold', 'Vous ne pouvez plus relancer sur ce tour': 'You cannot raise again this round', 'Relance trop faible': 'Raise too small', 'Attendez la fin de la main en cours': 'Wait for the current hand to end', 'Quittez d’abord la table': 'Leave the table first',
   '1ère 12': '1st 12', '2e 12': '2nd 12', '3e 12': '3rd 12', 'Requin': 'Shark', 'Gagner une main de poker en direct': 'Win a live poker hand', 'Jouer à plusieurs': 'Play together'

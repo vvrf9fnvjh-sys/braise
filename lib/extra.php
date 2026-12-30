@@ -14,7 +14,7 @@ function now(): int { return time() + (int)getenv('BRAISE_NOW_OFFSET'); }   // d
 
 function migrate(): void {
     $v = (int)db()->query('PRAGMA user_version')->fetchColumn();
-    if ($v >= 9) return;
+    if ($v >= 10) return;
     if ($v < 2) migrate_club();
     if ($v < 3) migrate_lang();
     if ($v < 4) migrate_social();
@@ -22,7 +22,16 @@ function migrate(): void {
     if ($v < 6) migrate_tables();
     if ($v < 7) migrate_party();
     if ($v < 8) migrate_shop();
-    migrate_upkeep();
+    if ($v < 9) migrate_upkeep();
+    migrate_coin();
+}
+/* Les euros deviennent des Braises (mêmes montants) : on corrige les notifications déjà écrites. */
+function migrate_coin(): void {
+    tx(function () {
+        if ((int)db()->query('PRAGMA user_version')->fetchColumn() >= 10) return;
+        db()->exec("UPDATE messages SET body=replace(body, '€', 'Braises') WHERE kind<>'';
+        PRAGMA user_version=10;");
+    });
 }
 function migrate_lang(): void {
     tx(function () {
@@ -157,7 +166,7 @@ function catalog(): array {
     return $c = compact('creatures', 'skins', 'chests', 'boosters', 'cases', 'weapons', 'prestige') + shop_catalog();
 }
 
-/* ---------------- Cadeau de 200 € tous les deux jours, tickets à gratter ---------------- */
+/* ---------------- Cadeau de 200 Braises tous les deux jours, tickets à gratter ---------------- */
 const GIFT = 20000;
 const TICKETS = ['braise' => 500, 'brasier' => 2500, 'volcan' => 10000];
 const SCRATCH_ODDS = [500 => 100, 50 => 2000, 10 => 12000, 5 => 40000, 2 => 100000, 1 => 180000];   // sur un million
@@ -190,7 +199,7 @@ function credit(int $uid, int $amount): void { q('UPDATE users SET balance=balan
 function note(int $from, int $to, string $body, string $kind, int $ref = 0): void {
     q('INSERT INTO messages(sender_id,receiver_id,body,created,kind,ref) VALUES(?,?,?,?,?,?)', [$from, $to, $body, time(), $kind, $ref]);
 }
-function eur(int $c): string { return number_format($c / 100, 2, ',', ' ') . ' €'; }
+function eur(int $c): string { return number_format($c / 100, 2, ',', ' ') . ($c < 200 ? ' Braise' : ' Braises'); }
 function other(int $uid, mixed $id): array {
     $p = row('SELECT * FROM users WHERE id=?', [(int)$id]);
     if (!$p || (int)$p['id'] === $uid) fail('Joueur introuvable', 404);
@@ -199,7 +208,7 @@ function other(int $uid, mixed $id): array {
 function money_in(mixed $v): int {
     if (!is_numeric($v) || !is_finite((float)$v)) fail('Montant invalide');
     $c = (int)round((float)$v * 100);
-    if ($c < 100 || $c > 1000000000) fail('Montant entre 1 € et 10 000 000 €');
+    if ($c < 100 || $c > 1000000000) fail('Montant entre 1 et 10 000 000 Braises');
     return $c;
 }
 function user_row(int $id): array { return row('SELECT * FROM users WHERE id=?', [$id]); }
@@ -377,7 +386,7 @@ function extra_action(string $action): array {
             if (row('SELECT COUNT(*) n FROM messages WHERE sender_id=? AND created>?', [$id, time() - 30])['n'] >= 10) fail('Doucement, trop d’envois', 429);
             if ($action === 'give') {
                 // évite de créer des comptes à la chaîne pour récupérer leurs bonus
-                if ($u['bets_count'] < 20) fail('Jouez au moins 20 parties avant d’envoyer de l’argent');
+                if ($u['bets_count'] < 20) fail('Jouez au moins 20 parties avant d’envoyer des Braises');
                 debit($id, $amt); credit($to, $amt);
                 note($id, $to, 'Vous a envoyé ' . eur($amt), 'gift');
             } else {
@@ -394,7 +403,7 @@ function extra_action(string $action): array {
             if (!$r) fail('Demande déjà traitée');
             $yes = !empty($in['yes']); $amt = (int)$r['amount']; $from = (int)$r['from_id'];
             if ($yes) {
-                if (user_row($id)['bets_count'] < 20) fail('Jouez au moins 20 parties avant d’envoyer de l’argent');
+                if (user_row($id)['bets_count'] < 20) fail('Jouez au moins 20 parties avant d’envoyer des Braises');
                 debit($id, $amt); credit($from, $amt);
             }
             q('UPDATE requests SET status=? WHERE id=?', [$yes ? 'paid' : 'refused', $r['id']]);

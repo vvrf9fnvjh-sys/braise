@@ -1,5 +1,7 @@
 /* Police Outfit (SIL Open Font License, voir outfit-LICENSE.txt) */
 @font-face{font-family:Outfit;src:url(outfit.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0020-007E,U+00A1-024F,U+2010-2027,U+20AC,U+2212}
+/* Symbole de la monnaie (pièce à flamme) */
+@font-face{font-family:Outfit;src:url(data:font/woff2;base64,d09GMk9UVE8AAAG4AAkAAAAAAtQAAAFyAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAADYEqBmAANAE2AiQDBgQGBWwHIBsvAgCuB3hDWPWHYghNjfp0oEPcxnsIXU+/vin4/9rrzt23qVX++TJC1W4z0YXehQXvm8cRicTx93ObVkPyQoVlbiVjUtJCxCSRSJbE0xISNXTVx58GQDIxo1fPUw8gcMSpXe465J+6qT/o8WlRY/J0GUs7754CneYBpwFPjCHLtklwPpPDhyJBze0ILySlxq9DTe4ubvGg9I9ohdE7QsemoW9b8k6K5BND6XgTigK9dXt/gH6zYfA3DldgWDB4qLScag8a1iC8AQ9CC504J+6Klpa1Yqtaq1eGPW97WlIzl6iRxceKuyxY+nax2ipTinyWwWyNFzAaj7I8wEGH8T2kreRmbIfvwSF0UwPKGMr9nhDwtay1LAsIBHBV0Hl9fkVYz1fSdhj8+D8BjgX/WyTijeEAEJwmucYCApMwYSp1AT5Y4ixPHRFSUoAWI4UtfAJRpVivHVlqN5V9SPXXGT8eXDydhEzuLm5XJ2cv1wePhgMAAAA=) format("woff2");font-weight:100 900;font-display:block;unicode-range:U+E0B5}
 html,body{font-family:Outfit,system-ui,-apple-system,"Segoe UI",sans-serif}
 body{background:radial-gradient(90% 420px at 50% -80px,var(--g1,#3a1d12),#0000),radial-gradient(70% 500px at 100% 60%,var(--g2,#1c2550),#0000),var(--bg);background-attachment:fixed}
 h1,h2,h3{letter-spacing:-.3px}h3{font-size:18px;font-weight:800}
@@ -60,3 +62,5 @@ header{background:var(--bar,#141a27e6);-webkit-backdrop-filter:blur(14px);backdr
 .crash .huge{inset:9% auto auto 17%;font-size:clamp(38px,11vw,72px)}
 .casino .board .slot{background:#0003;box-shadow:none;padding:0}
 body{min-height:100vh;min-height:100lvh}
+.hero .btn{white-space:nowrap}
+.auth.intro h2{margin-top:12px}.auth.intro>p{margin:6px 0 14px}.auth.intro>p.hint{margin:12px 0}.auth.intro>.btn{margin-top:10px}

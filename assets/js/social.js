@@ -7,7 +7,7 @@ async function missionsCard(el) {
   const paint = list => {
     el.innerHTML = `<h3>Missions du jour</h3>${list.map(m => `<div class="mission"><div><b>${m.label}</b><span class="bar"><i style="width:${m.progress / m.goal * 100}%"></i></span><small>${m.progress} / ${m.goal}</small></div>
       <button class="btn ${!m.claimed && m.progress >= m.goal ? 'go' : ''}" data-mission="${m.key}" ${m.claimed || m.progress < m.goal ? 'disabled' : ''}>${m.claimed ? 'Fait' : '+' + money(m.reward)}</button></div>`).join('')}
-      <p class="hint">Seules les mises d’au moins 1 € comptent. Nouvelles missions chaque jour.</p>`;
+      <p class="hint">Seules les mises d’au moins 1 Braise comptent. Nouvelles missions chaque jour.</p>`;
   };
   el.onclick = async e => {
     const b = e.target.closest('[data-mission]'); if (!b) return; b.disabled = true;
@@ -23,7 +23,7 @@ const BADGES = {
   x10: ['Gros coup', 'Gagner 10 fois la mise', 'rocket', '#b86bff'], x100: ['Jackpot', 'Gagner 100 fois la mise', 'star', '#ffc531'],
   flamme7: ['Semaine de feu', '7 jours d’affilée', 'flame', '#ff5a2a'], flamme30: ['Flamme éternelle', '30 jours d’affilée', 'flame', '#ffc531'],
   eleveur: ['Éleveur', '10 créatures différentes', 'clover', '#3ec46d'], album: ['Album complet', 'Les 48 créatures', 'gem', '#ff3d8b'],
-  lame: ['Pièce rare', 'Un couteau ou des gants', 'shield', '#ffc531'], riche: ['Fortune', '10 000 € en poche', 'coin', '#e0b84a'], millionnaire: ['Millionnaire', '1 000 000 € en poche', 'crown', '#ffd45c'],
+  lame: ['Pièce rare', 'Un couteau ou des gants', 'shield', '#ffc531'], riche: ['Fortune', '10 000 Braises en poche', 'coin', '#e0b84a'], millionnaire: ['Millionnaire', '1 000 000 Braises en poche', 'crown', '#ffd45c'],
   duel: ['Requin', 'Gagner une main de poker en direct', 'cards', '#d7263d'], tirage: ['Chanceux', 'Gagner au grand tirage', 'target', '#14b8a6'],
   ami: ['Sociable', 'Ajouter 3 amis', 'user', '#4059ad'], luxe: ['Grand luxe', 'Acheter un objet prestige', 'crown', '#c8862f']
 };
@@ -151,29 +151,29 @@ Object.assign(PAGES, {
 /* ---------- Traductions ---------- */
 Object.assign(EN, {
   'Missions du jour': 'Daily missions', 'Jouer 10 parties': 'Play 10 games', 'Essayer 3 jeux différents': 'Try 3 different games', 'Gagner 3 parties': 'Win 3 games', 'Fait': 'Done',
-  'Seules les mises d’au moins 1 € comptent. Nouvelles missions chaque jour.': 'Only bets of at least 1 € count. New missions every day.', 'Mission pas encore terminée': 'Mission not finished yet',
+  'Seules les mises d’au moins 1 Braise comptent. Nouvelles missions chaque jour.': 'Only bets of at least 1 Braise count. New missions every day.', 'Mission pas encore terminée': 'Mission not finished yet',
   'Mes badges': 'My badges', 'Premier pari': 'First bet', 'Jouer une partie': 'Play one game', 'Habitué': 'Regular', '100 parties': '100 games', 'Acharné': 'Relentless', '1 000 parties': '1,000 games', 'Gros coup': 'Big hit', 'Gagner 10 fois la mise': 'Win 10× your bet', 'Jackpot': 'Jackpot', 'Gagner 100 fois la mise': 'Win 100× your bet',
   'Semaine de feu': 'Week on fire', '7 jours d’affilée': '7 days in a row', 'Flamme éternelle': 'Eternal flame', '30 jours d’affilée': '30 days in a row', 'Éleveur': 'Breeder', '10 créatures différentes': '10 different creatures', 'Album complet': 'Full album', 'Les 48 créatures': 'All 48 creatures', 'Pièce rare': 'Rare piece', 'Un couteau ou des gants': 'A knife or gloves',
-  '10 000 € en poche': '10,000 € in pocket', 'Millionnaire': 'Millionaire', '1 000 000 € en poche': '1,000,000 € in pocket', 'Duelliste': 'Duelist', 'Gagner un duel': 'Win a duel', 'Chanceux': 'Lucky', 'Gagner au grand tirage': 'Win the big draw', 'Sociable': 'Sociable', 'Ajouter 3 amis': 'Add 3 friends', 'Grand luxe': 'High life', 'Acheter un objet prestige': 'Buy a prestige item',
+  '10 000 Braises en poche': '10,000 Braises in pocket', 'Millionnaire': 'Millionaire', '1 000 000 Braises en poche': '1,000,000 Braises in pocket', 'Duelliste': 'Duelist', 'Gagner un duel': 'Win a duel', 'Chanceux': 'Lucky', 'Gagner au grand tirage': 'Win the big draw', 'Sociable': 'Sociable', 'Ajouter 3 amis': 'Add 3 friends', 'Grand luxe': 'High life', 'Acheter un objet prestige': 'Buy a prestige item',
   'Retrouvez vos joueurs': 'Find your players', 'Offrir ou troquer': 'Gift or swap', 'Mes amis': 'My friends', 'Amis': 'Friends', 'Ajoutez des joueurs pour les retrouver ici et les comparer dans le classement.': 'Add players to find them here and compare them in the ranking.', 'Ajouter en ami': 'Add friend', 'Retirer des amis': 'Remove friend', 'Ami ajouté': 'Friend added', 'Aucun ami pour le moment.': 'No friends yet.', '100 amis au maximum': '100 friends at most',
   'Échanges': 'Trades', 'Offrez un objet ou proposez un échange : créatures, armes et skins. Il faut avoir joué 20 parties.': 'Give an item or offer a swap: creatures, weapons and skins. You need 20 games played.', 'Propositions': 'Offers', 'Ce que je donne': 'What I give', 'Ce que je demande (facultatif)': 'What I ask for (optional)', 'Vous n’avez encore aucun objet à échanger.': 'You have nothing to trade yet.', 'Ce joueur n’a aucun objet.': 'This player has no item.', 'Offrir en cadeau': 'Send as a gift', 'Proposer l’échange': 'Offer the swap', 'Proposer un échange': 'Offer a trade', 'Proposition envoyée': 'Offer sent', 'Aucune proposition.': 'No offer.', 'Ma proposition': 'My offer', 'Me propose': 'Offers me', 'Accepté': 'Accepted', 'Refusé': 'Declined', 'Annulé': 'Cancelled', 'Annuler': 'Cancel', 'Accepter': 'Accept', 'cadeau': 'gift', 'Voir l’échange': 'View trade',
   'Vous offre un objet': 'Is giving you an item', 'Vous propose un échange': 'Offers you a trade', 'A accepté votre échange': 'Accepted your trade', 'A refusé votre échange': 'Declined your trade',
   'Jouez au moins 20 parties avant de faire un échange': 'Play at least 20 games before trading', 'Cet objet ne peut pas être échangé': 'This item cannot be traded', 'Vous n’avez plus cet objet': 'You no longer have this item', 'Ce joueur n’a plus cet objet': 'This player no longer has this item', 'Cinq propositions en attente au maximum': 'Five pending offers at most', 'Proposition déjà traitée': 'Offer already handled', 'Un des objets n’est plus disponible': 'One of the items is no longer available',
   'Règles': 'Rules', 'Pour commencer': 'To get started', 'Mes favoris': 'My favourites', 'Joués récemment': 'Recently played', 'Tous les jeux': 'All games', 'Aucun favori : touchez l’étoile d’un jeu.': 'No favourite yet: tap the star on a game.', 'Aucun jeu récent.': 'No recent game.',
-  'Allumette': 'Match', 'Revenez chaque jour : 50 €, puis 200 € tous les 7 jours et 1 000 € tous les 30. Un jour manqué éteint la flamme.': 'Come back every day: 50 €, then 200 € every 7 days and 1,000 € every 30. Miss a day and the flame goes out.',
-  'Solde de départ : 100 €. Mise de 0,10 € à 10 000 €. Gain par pari plafonné à 1 000 000 €. Bonus quotidien de 50 €, 200 € tous les 7 jours d’affilée et 1 000 € tous les 30. Cadeau de 200 € tous les deux jours, à partir du surlendemain de l’inscription. Trois missions par jour. Quand vous n’avez plus rien, une recharge de 10 € est possible une fois par heure. Le classement hebdomadaire repart à zéro chaque lundi.':
-    'Starting balance: 100 €. Bets from 0.10 € to 10,000 €. Wins capped at 1,000,000 € per bet. Daily bonus of 50 €, 200 € every 7 days in a row and 1,000 € every 30. A 200 € gift every two days, starting two days after sign-up. Three missions a day. When you have nothing left, a 10 € refill is available once per hour. The weekly ranking resets every Monday.'
+  'Allumette': 'Match', 'Revenez chaque jour : 50 Braises, puis 200 Braises tous les 7 jours et 1 000 Braises tous les 30. Un jour manqué éteint la flamme.': 'Come back every day: 50 Braises, then 200 Braises every 7 days and 1,000 Braises every 30. Miss a day and the flame goes out.',
+  'Solde de départ : 100 Braises. Mise de 0,10 à 10 000 Braises. Gain par pari plafonné à 1 000 000 Braises. Bonus quotidien de 50 Braises, 200 Braises tous les 7 jours d’affilée et 1 000 Braises tous les 30. Cadeau de 200 Braises tous les deux jours, à partir du surlendemain de l’inscription. Trois missions par jour. Quand vous n’avez plus rien, une recharge de 10 Braises est possible une fois par heure. Le classement hebdomadaire repart à zéro chaque lundi.':
+    'Starting balance: 100 Braises. Bets from 0.10 to 10,000 Braises. Wins capped at 1,000,000 Braises per bet. Daily bonus of 50 Braises, 200 Braises every 7 days in a row and 1,000 Braises every 30. A 200-Braise gift every two days, starting two days after sign-up. Three missions a day. When you have nothing left, a 10-Braise refill is available once per hour. The weekly ranking resets every Monday.'
 });
 
 /* ---------- But du jeu, avant la création du compte ---------- */
 function introScreen(done) {
   const app = $('#app'); app.hidden = false;
   app.innerHTML = `<div class="auth intro">${brand(true)}<h2>Le but du jeu</h2>
-    <p>Gagnez le plus d’argent fictif possible et collectionnez des objets rares.</p>
-    <ul><li>${obj('pile')}<span><b>Faites fortune</b>Vous démarrez avec 100 €. Jouez, réclamez vos bonus et grimpez au classement mondial.</span></li>
+    <p>Gagnez le plus de Braises possible et collectionnez des objets rares.</p>
+    <ul><li>${obj('pile')}<span><b>Faites fortune</b>Vous démarrez avec 100 Braises. Jouez, réclamez vos bonus et grimpez au classement mondial.</span></li>
     <li>${obj('diamant')}<span><b>Collectionnez</b>Créatures, armes, skins de cartes et objets de prestige, à garder ou à échanger.</span></li>
     <li>${icon('trophy')}<span><b>Remportez les tournois</b>Soyez le premier à atteindre l’objectif pour empocher la somme.</span></li></ul>
-    <p class="hint">Tout est fictif : aucun argent réel, ni à payer ni à gagner.</p>${langPicker()}
+    <p class="hint">Les Braises sont la monnaie du jeu : rien à payer, rien à gagner en vrai.</p>${langPicker()}
     <button class="btn go" data-intro="register">Créer mon compte</button><button class="btn ghost" data-intro="login">J’ai déjà un compte</button></div>`;
   bindLang(app);
   $$('[data-intro]', app).forEach(b => b.onclick = () => done(b.dataset.intro));
@@ -213,12 +213,12 @@ function tourWin(day) {
 document.addEventListener('click', e => { if (e.target.closest('[data-tour]')) tourPopup(); });
 
 Object.assign(EN, {
-  'Le but du jeu': 'The goal of the game', 'Gagnez le plus d’argent fictif possible et collectionnez des objets rares.': 'Win as much fake money as you can and collect rare items.',
-  'Faites fortune': 'Make your fortune', 'Vous démarrez avec 100 €. Jouez, réclamez vos bonus et grimpez au classement mondial.': 'You start with 100 €. Play, claim your bonuses and climb the global ranking.',
+  'Le but du jeu': 'The goal of the game', 'Gagnez le plus de Braises possible et collectionnez des objets rares.': 'Win as many Braises as you can and collect rare items.',
+  'Faites fortune': 'Make your fortune', 'Vous démarrez avec 100 Braises. Jouez, réclamez vos bonus et grimpez au classement mondial.': 'You start with 100 Braises. Play, claim your bonuses and climb the global ranking.',
   'Collectionnez': 'Collect', 'Créatures, armes, skins de cartes et objets de prestige, à garder ou à échanger.': 'Creatures, weapons, card skins and prestige items, to keep or trade.',
   'Remportez les tournois': 'Win tournaments', 'Soyez le premier à atteindre l’objectif pour empocher la somme.': 'Be the first to reach the target and take the money.',
-  'Tout est fictif : aucun argent réel, ni à payer ni à gagner.': 'Everything is fictional: no real money to pay or to win.', 'J’ai déjà un compte': 'I already have an account',
-  'Tournoi tous les 3 jours, avec un objectif tiré au sort entre 500 € et 5 000 € : le premier à le gagner aux jeux remporte la même somme.': 'A tournament every 3 days, with a random target between 500 € and 5,000 €: the first to win it at the games takes the same amount.',
+  'Les Braises sont la monnaie du jeu : rien à payer, rien à gagner en vrai.': 'Braises are the in-game currency: nothing to pay, nothing real to win.', 'J’ai déjà un compte': 'I already have an account',
+  'Tournoi tous les 3 jours, avec un objectif tiré au sort entre 500 et 5 000 Braises : le premier à le gagner aux jeux remporte la même somme.': 'A tournament every 3 days, with a random target between 500 and 5,000 Braises: the first to win it at the games takes the same amount.',
   'Tournoi': 'Tournament', 'Voir le tournoi': 'See the tournament', 'Vous gagnez !': 'You win!', 'a remporté ce tournoi': 'won this tournament',
   'Soyez le premier à gagner': 'Be the first to win', 'aux jeux : la somme est pour vous.': 'at the games: the amount is yours.', 'Votre progression': 'Your progress'
 });

@@ -7,7 +7,7 @@ const MISSIONS = [
     'games' => ['Essayer 3 jeux différents', 3, 3000],
     'wins'  => ['Gagner 3 parties', 3, 3000],
 ];
-const MISSION_BET = 100;          // seules les mises d'au moins 1 € comptent
+const MISSION_BET = 100;          // seules les mises d'au moins 1 Braise comptent
 const TRADE_KINDS = ['creature', 'weapon', 'skin'];
 
 function migrate_social(): void {

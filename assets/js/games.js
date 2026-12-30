@@ -29,7 +29,7 @@ const fNum = (name, label, val, step = '0.01', min = '1.01') => `<label class="f
 const fRange = (name, label, min, max, val) => `<label class="f">${label}<span class="range"><input type="range" name="${name}" min="${min}" max="${max}" value="${val}"><output>${val}</output></span></label>`;
 
 function betField() {
-  return `<label class="f">Mise (€)<span class="betrow"><input type="number" inputmode="decimal" name="bet" min="0.1" step="0.1" value="${App.lastBet}">
+  return `<label class="f">Mise (\ue0b5)<span class="betrow"><input type="number" inputmode="decimal" name="bet" min="0.1" step="0.1" value="${App.lastBet}">
     <button type="button" data-bet="half">½</button><button type="button" data-bet="double">2×</button><button type="button" data-bet="max">Max</button></span></label>`;
 }
 
@@ -39,7 +39,7 @@ function makeContext(game, root) {
     game, panel, stage, alive: true, timers: [],
     cfg: App.config,
     val(n) { const e = panel.querySelector(`[name="${n}"]`); return e ? e.value : undefined; },
-    bet() { const b = Math.round(parseFloat(String(ctx.val('bet')).replace(',', '.')) * 100) / 100; if (!(b >= 0.1)) throw new Error('Mise minimale : 0,10 €'); App.lastBet = b; return b; },
+    bet() { const b = Math.round(parseFloat(String(ctx.val('bet')).replace(',', '.')) * 100) / 100; if (!(b >= 0.1)) throw new Error('Mise minimale : 0,10 Braise'); App.lastBet = b; return b; },
     on(sel, ev, fn) { root.addEventListener(ev, e => { const t = e.target.closest(sel); if (t && root.contains(t)) fn(t, e); }); },
     history(mult, win) {
       const bar = $('.hist', root); bar.prepend(h(`<span class="pill ${win ? 'w' : ''}">${fx(mult)}</span>`));
@@ -331,7 +331,7 @@ G.roulette = ctx => {
   instant(ctx, {
     noBet: true, label: 'Lancer la bille',
     fields: `<div class="f">Valeur du jeton<div class="chips">${[0.1, 0.5, 1, 5, 25, 100].map(v => `<button type="button" data-chip="${v}" class="${v === 1 ? 'on' : ''}">${v}</button>`).join('')}</div></div>
-      <p class="hint">Total sur le tapis : <b data-tot>0,00 €</b></p><div class="row"><button class="btn ghost" data-x2>Doubler</button><button class="btn ghost" data-clear>Effacer</button></div>`,
+      <p class="hint">Total sur le tapis : <b data-tot>0,00 \ue0b5</b></p><div class="row"><button class="btn ghost" data-x2>Doubler</button><button class="btn ghost" data-clear>Effacer</button></div>`,
     stage: `<div class="roul"><div class="rwheel"><div class="pointer"></div><canvas width="400" height="400"></canvas><div class="hub">?</div></div>
       <div class="table">${cell('n0', '0', 'g zero')}<div class="nums">${nums.join('')}</div>
       <div class="out3">${cell('c1', 'Colonne 1')}${cell('c2', 'Colonne 2')}${cell('c3', 'Colonne 3')}</div>

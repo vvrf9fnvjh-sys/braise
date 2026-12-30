@@ -7,10 +7,10 @@ const App = {
   paintBalance() {
     const el = $('#bal'); if (!el) return;
     const to = Math.max(0, this.serverBalance - this.pending), from = this.shownBalance ?? to; this.shownBalance = to;
-    if (from === to) { el.textContent = money(to); return; }
+    if (from === to) { el.textContent = money(to).slice(0, -2); return; }
     el.classList.remove('up', 'down'); void el.offsetWidth; el.classList.add(to > from ? 'up' : 'down');
     const t0 = performance.now();
-    (function f(t) { const k = Math.min(1, (t - t0) / 450); el.textContent = money(from + (to - from) * k); if (k < 1 && App.shownBalance === to) requestAnimationFrame(f); else el.textContent = money(App.shownBalance); })(t0);
+    (function f(t) { const k = Math.min(1, (t - t0) / 450); el.textContent = money(from + (to - from) * k).slice(0, -2); if (k < 1 && App.shownBalance === to) requestAnimationFrame(f); else el.textContent = money(App.shownBalance).slice(0, -2); })(t0);
   },
   setMe(me) { this.me = me; this.serverBalance = me.balance; applyTheme(me.theme); this.paintBalance(); this.paintChrome(); },
   paintChrome() {
@@ -44,11 +44,11 @@ function splash() {
   s.innerHTML = `<div class="sp">
     ${brand(true)}
     <div class="warn"><h2>Ceci est un jeu fictif</h2>
-      <p>Tout l’argent affiché est <b>virtuel</b>. Aucun dépôt, aucun retrait, aucun gain réel. Les euros de ce jeu n’ont aucune valeur.</p>
+      <p>On joue avec des <b>Braises</b>, la monnaie du jeu. Elles ne s’achètent pas et ne s’échangent pas contre de l’argent.</p>
       <p>Jeu de divertissement réservé aux personnes majeures. Les casinos réels font perdre de l’argent sur la durée.</p></div>
     ${langPicker()}
     <div class="load"><i></i></div>
-    <button class="btn go" disabled>J’ai compris, c’est fictif</button></div>`;
+    <button class="btn go" disabled>J’ai compris</button></div>`;
   bindLang(s);
   const b = $('.btn.go', s);
   setTimeout(() => b.disabled = false, 1500);
@@ -92,12 +92,12 @@ function authScreen() {
       $('form', app).onsubmit = async e => { e.preventDefault(); const f = e.target; try { const r = await api('recover', { username: f.username.value, code: f.code.value, password: f.password.value }); start(r.me, r.code); } catch (err) { oops(err); } };
       return;
     }
-    app.innerHTML = `<div class="auth">${brand(true)}<p class="tag">Casino fictif — argent virtuel uniquement</p>
+    app.innerHTML = `<div class="auth">${brand(true)}<p class="tag">Le casino où l’on joue en Braises</p>
       <form><div class="seg"><button type="button" data-mode="login" class="${mode === 'login' ? 'on' : ''}">Connexion</button><button type="button" data-mode="register" class="${mode === 'register' ? 'on' : ''}">Inscription</button></div>
       <label class="f">Nom d’utilisateur<input name="username" required minlength="3" maxlength="16" autocomplete="username" autocapitalize="none"></label>
       <label class="f">Mot de passe<input name="password" type="password" required minlength="6" maxlength="72" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}"></label>
       ${mode === 'register' ? `<div class="f">Langue du jeu${langPicker()}</div>` : ''}
-      ${mode === 'register' ? `<div class="f">Votre icône (photo possible ensuite dans le profil)${avatarPicker(sel)}</div><p class="hint">Solde de départ offert : 100,00 € fictifs.</p>${invitedBy ? `<p class="hint">Invité par ${esc(invitedBy)}</p>` : ''}` : ''}
+      ${mode === 'register' ? `<div class="f">Votre icône (photo possible ensuite dans le profil)${avatarPicker(sel)}</div><p class="hint">Solde de départ offert : 100 Braises.</p>${invitedBy ? `<p class="hint">Invité par ${esc(invitedBy)}</p>` : ''}` : ''}
       <button class="btn go">${mode === 'login' ? 'Se connecter' : 'Créer mon compte'}</button>${mode === 'login' ? '<button type="button" class="lost" data-lost>Mot de passe oublié ?</button>' : ''}</form>
       ${installed() ? '' : '<button type="button" class="btn ghost install" data-install>Installer sur mon téléphone</button>'}</div>`;
     $('[data-install]', app)?.addEventListener('click', install);
@@ -118,14 +118,14 @@ function authScreen() {
 
 /* ---------------- Ossature ---------------- */
 const NAV = [['', 'Accueil', 'home'], ['jeux', 'Jeux', 'grid'], ['club', 'Club', 'gem'], ['classement', 'Classement', 'trophy'], ['messages', 'Messages', 'chat'], ['profil', 'Profil', 'user']];
-const SIDE = [...NAV.slice(0, 2), ['favoris', 'Favoris', 'star'], ['recents', 'Récents', 'bolt'], ...NAV.slice(2, 5), ['direct', 'Tables en direct', 'cards'], ['tirage', 'Grand tirage', 'target'], ['collection', 'Ma collection', 'star'], ['amis', 'Amis', 'user'], ['echanges', 'Échanges', 'gift'], ['bonus', 'Bonus quotidien', 'gift'], ['stats', 'Mes paris', 'chart'], NAV[5], ['equite', 'Équité', 'shield'], ['infos', 'Jeu fictif', 'info']];
+const SIDE = [...NAV.slice(0, 2), ['favoris', 'Favoris', 'star'], ['recents', 'Récents', 'bolt'], ...NAV.slice(2, 5), ['direct', 'Tables en direct', 'cards'], ['tirage', 'Grand tirage', 'target'], ['collection', 'Ma collection', 'star'], ['amis', 'Amis', 'user'], ['echanges', 'Échanges', 'gift'], ['bonus', 'Bonus quotidien', 'gift'], ['stats', 'Mes paris', 'chart'], NAV[5], ['equite', 'Équité', 'shield'], ['infos', 'À propos', 'info']];
 const link = ([r, t, i]) => `<a href="#/${r}" data-r="${r}">${icon(i)}<span>${t}</span>${r === 'messages' ? '<em data-unread hidden></em>' : ''}</a>`;
 
 function shell() {
   $('#app').hidden = false;
   $('#app').innerHTML = `
     <header><a href="#/" class="logo">${LOGO}<span>Braise</span></a>
-      <div class="sh-wal"><div class="wallet">${obj('pile')}<b id="bal"></b><small>fictif</small></div><a href="#/style" class="ib sh-btn" aria-label="Personnaliser">${icon('brush')}</a></div>
+      <div class="sh-wal"><div class="wallet">${obj('pile')}<b id="bal"></b></div><a href="#/style" class="ib sh-btn" aria-label="Personnaliser">${icon('brush')}</a></div>
       <div class="hright"><button id="snd" class="ib" aria-label="Son">${icon(Sound.on ? 'volume' : 'mute')}</button>
       <a href="#/bonus" id="daily" class="ib flamebtn" aria-label="Bonus quotidien">${icon('flame')}<span></span></a><a href="#/profil" id="meav" aria-label="Profil"></a></div></header>
     <aside>${SIDE.map(link).join('')}</aside>
@@ -203,10 +203,10 @@ async function poll() {
 /* ---------------- Cadeau tous les deux jours ---------------- */
 function giftPopup() {
   App.giftShown = true;
-  const m = modal(`<div class="pcard gift"><img class="pic" src="assets/img/items/gift.webp?v=18" alt=""><h3>Cadeau !</h3><p>Un bonus de 200 € vous attend. Il revient tous les deux jours.</p><button class="btn go" data-gift>Récupérer 200,00 €</button></div>`);
+  const m = modal(`<div class="pcard gift"><img class="pic" src="assets/img/items/gift.webp?v=18" alt=""><h3>Cadeau !</h3><p>Un bonus de 200 Braises vous attend. Il revient tous les deux jours.</p><button class="btn go" data-gift>Récupérer 200,00 \ue0b5</button></div>`);
   $('[data-gift]', m).onclick = async e => {
     e.target.disabled = true;
-    try { const r = await api('gift'); burst(e.target, 70); Sound.win(); closeModal(); App.setMe(r.me); toast('+200,00 € ajoutés à votre solde', 'ok'); maybeTourPopup(); }
+    try { const r = await api('gift'); burst(e.target, 70); Sound.win(); closeModal(); App.setMe(r.me); toast('+200,00 Braises ajoutées à votre solde', 'ok'); maybeTourPopup(); }
     catch (err) { closeModal(); oops(err); }
   };
 }
@@ -227,11 +227,11 @@ async function upright(file) {
 function refillBox() {
   if (App.me.balance >= 0.1) return '';
   const wait = App.me.refillIn;
-  return `<div class="box refill"><h3>Vous êtes à sec</h3><button class="btn go" data-refill ${wait > 0 ? 'disabled' : ''}>${wait > 0 ? `Recharge dans ${Math.ceil(wait / 60)} min` : 'Recharger 10,00 €'}</button><p class="hint">Une recharge par heure.</p></div>`;
+  return `<div class="box refill"><h3>Vous êtes à sec</h3><button class="btn go" data-refill ${wait > 0 ? 'disabled' : ''}>${wait > 0 ? `Recharge dans ${Math.ceil(wait / 60)} min` : 'Recharger 10,00 \ue0b5'}</button><p class="hint">Une recharge par heure.</p></div>`;
 }
 function bindRefill(root) {
   const b = $('[data-refill]', root); if (!b) return;
-  b.onclick = async () => { b.disabled = true; try { const r = await api('refill'); App.setMe(r.me); Sound.win(); b.closest('.refill').remove(); toast('+10,00 € de recharge', 'ok'); } catch (e) { oops(e); } };
+  b.onclick = async () => { b.disabled = true; try { const r = await api('refill'); App.setMe(r.me); Sound.win(); b.closest('.refill').remove(); toast('+10,00 Braises de recharge', 'ok'); } catch (e) { oops(e); } };
 }
 function card(g) {
   const img = App.config.images[g.id];
@@ -254,7 +254,7 @@ function lobby(page, onlyGames) {
   const row = (title, list) => list.length ? `<h3>${title}</h3><div class="games">${list.slice(0, 6).map(card).join('')}</div>` : '';
   if (!onlyGames) {
     const fav = picked('fav'), recent = picked('recent');
-    page.innerHTML = `${refillBox()}<section class="hero"><div><h1>Salut ${esc(App.me.username)}</h1><p>${GAMES.length} jeux, argent 100 % fictif. Grimpez au classement mondial.</p>
+    page.innerHTML = `${refillBox()}<section class="hero"><div><h1>Salut ${esc(App.me.username)}</h1><p>${GAMES.length} jeux. Grimpez au classement mondial.</p>
         <a class="btn go" href="#/${d.claimed ? 'classement' : 'bonus'}">${d.claimed ? 'Voir le classement' : 'Récupérer ' + money(d.amount)}</a></div><div class="float">${obj('diamant', 'f1')}${obj('pile', 'f2')}${obj('rubis', 'f3')}${obj('fusee', 'f4')}</div></section>
       <div class="duo"><a class="hall bj home" href="#/direct"><span class="fanned">${cardHTML(0, 'mini')}${cardHTML(23, 'mini')}</span><b>Tables en direct</b><small>Blackjack et poker à 4</small></a><button class="hall home cup" data-tour>${icon('trophy')}<b>Tournoi</b><small>Voir le tournoi</small></button></div>${App.me.hasCode ? '' : `<section class="box"><h3>Protégez votre compte</h3><p class="hint">Créez un code de secours pour ne jamais perdre votre compte.</p><a class="btn go" href="#/profil">Créer mon code</a></section>`}<section class="box missions"></section>${row('Mes favoris', fav)}${row('Joués récemment', recent)}${recent.length ? '' : row('Pour commencer', ['dice', 'mines', 'plinko', 'blackjack', 'roulette', 'crash'].map(i => GAME[i]))}
       <a class="btn ghost" href="#/jeux">Tous les jeux</a><h3>Le club</h3>${clubGrid()}<h3>Gros gains</h3><section class="feed"></section>`;
@@ -292,7 +292,7 @@ document.addEventListener('click', async e => {
   try {
     const { user: u, friend, badges, blocked } = await api('profile', { id: +b.dataset.user });
     modal(`<div class="pcard">${avatar(u, 84)}<h3>${esc(u.username)}</h3><small>${level(u.wagered).name}${u.tier ? ' · cadre ' + TIERS[u.tier] : ''} · inscrit le ${new Date(u.created * 1000).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'fr-FR')}</small>
-      ${statGrid(u)}<div class="badges mini">${badgeList(badges)}</div><div class="inv show"></div>${u.id !== App.me.id ? `<a class="btn go" href="#/messages/${u.id}">Envoyer un message</a><a class="btn" href="#/direct">Jouer à une table</a><a class="btn ghost" href="#/argent/${u.id}">Envoyer ou demander de l’argent</a><a class="btn ghost" href="#/echanges/${u.id}">Proposer un échange</a><button class="btn ghost" data-friend>${friend ? 'Retirer des amis' : 'Ajouter en ami'}</button>${guardButtons(blocked)}` : ''}</div>`);
+      ${statGrid(u)}<div class="badges mini">${badgeList(badges)}</div><div class="inv show"></div>${u.id !== App.me.id ? `<a class="btn go" href="#/messages/${u.id}">Envoyer un message</a><a class="btn" href="#/direct">Jouer à une table</a><a class="btn ghost" href="#/argent/${u.id}">Envoyer ou demander des Braises</a><a class="btn ghost" href="#/echanges/${u.id}">Proposer un échange</a><button class="btn ghost" data-friend>${friend ? 'Retirer des amis' : 'Ajouter en ami'}</button>${guardButtons(blocked)}` : ''}</div>`);
     bindGuard($('#modal'), u, blocked);
     const fb = $('#modal [data-friend]'); let isFriend = friend;
     if (fb) fb.onclick = async () => { try { const r = await api('friend', { id: u.id, add: !isFriend }); isFriend = r.friend; fb.textContent = isFriend ? 'Retirer des amis' : 'Ajouter en ami'; Sound.click(); if (App.at === 'amis') App.refreshFriends?.(); } catch (e) { oops(e); } };
@@ -360,8 +360,8 @@ const PAGES = {
       const d = App.me.daily;
       page.innerHTML = `${refillBox()}<div class="bonus"><div class="bigflame ${d.streak ? 'lit' : ''}" style="--k:${1 + Math.min(d.streak, 30) / 60}">${icon('flame')}<b>${d.streak}</b></div>
         <h2>${d.streak ? `Série de ${d.streak} jour${d.streak > 1 ? 's' : ''}` : 'Allumez votre flamme'}</h2>
-        <p class="hint">Revenez chaque jour : 50 €, puis 200 € tous les 7 jours et 1 000 € tous les 30. Un jour manqué éteint la flamme.</p>
-        <div class="days">${d.days.map(x => `<div class="day ${x.done ? 'done' : ''} ${x.current ? 'cur' : ''}"><small>Jour ${x.day}</small>${icon(x.done ? 'check' : 'flame')}<b>${x.amount} €</b></div>`).join('')}</div>
+        <p class="hint">Revenez chaque jour : 50 Braises, puis 200 Braises tous les 7 jours et 1 000 Braises tous les 30. Un jour manqué éteint la flamme.</p>
+        <div class="days">${d.days.map(x => `<div class="day ${x.done ? 'done' : ''} ${x.current ? 'cur' : ''}"><small>Jour ${x.day}</small>${icon(x.done ? 'check' : 'flame')}<b>${x.amount} \ue0b5</b></div>`).join('')}</div>
         <button class="btn go" data-claim ${d.claimed ? 'disabled' : ''}>${d.claimed ? `Prochaine récompense dans ${Math.floor(d.resetIn / 3600)} h ${Math.floor(d.resetIn % 3600 / 60)} min` : 'Récupérer ' + money(d.amount)}</button></div>`;
       bindRefill(page);
       $('[data-claim]', page).onclick = async e => {
@@ -435,7 +435,7 @@ const PAGES = {
         <section class="box lookbox"><h3>Mon personnage</h3><a class="btn go" href="#/personnage">${u.myLook ? 'Modifier mon personnage' : 'Créer mon personnage'}</a></section>
         <section class="box"><h3>Mot de passe</h3><form><label class="f">Actuel<input type="password" name="old" required autocomplete="current-password"></label><label class="f">Nouveau<input type="password" name="new" required minlength="6" autocomplete="new-password"></label><button class="btn">Modifier</button></form></section>
         ${codeBox()}
-        <div class="row links"><a class="btn ghost" href="#/invite">Inviter des amis</a><a class="btn ghost" href="#/bloques">Joueurs bloqués</a><a class="btn ghost" href="#/badges">Mes badges</a><a class="btn ghost" href="#/amis">Mes amis</a><a class="btn ghost" href="#/bonus">Bonus</a><a class="btn ghost" href="#/stats">Mes paris</a><a class="btn ghost" href="#/equite">Équité</a><a class="btn ghost" href="#/infos">Jeu fictif</a></div>
+        <div class="row links"><a class="btn ghost" href="#/invite">Inviter des amis</a><a class="btn ghost" href="#/bloques">Joueurs bloqués</a><a class="btn ghost" href="#/badges">Mes badges</a><a class="btn ghost" href="#/amis">Mes amis</a><a class="btn ghost" href="#/bonus">Bonus</a><a class="btn ghost" href="#/stats">Mes paris</a><a class="btn ghost" href="#/equite">Équité</a><a class="btn ghost" href="#/infos">À propos</a></div>
         ${installed() ? '' : '<button class="btn links" data-install>Installer sur mon téléphone</button>'}
         <button class="btn ghost" data-out>Se déconnecter</button>`;
       $('[data-install]', page)?.addEventListener('click', install);
@@ -474,10 +474,10 @@ const PAGES = {
   },
 
   infos(page) {
-    page.innerHTML = `<h2>Ceci est un jeu fictif</h2><div class="box"><p>Braise est un jeu de divertissement. Les euros affichés sont <b>virtuels</b> : ils ne s’achètent pas, ne se retirent pas et ne valent rien.</p>
+    page.innerHTML = `<h2>Ceci est un jeu fictif</h2><div class="box"><p>Braise est un jeu de divertissement. On y joue en <b>Braises</b> : elles ne s’achètent pas, ne se retirent pas et ne valent rien hors du jeu.</p>
       <p>Aux jeux d’argent réels, la maison a toujours l’avantage : plus on joue, plus on perd en moyenne. Une série gagnante ici ne dit rien sur ce qui se passerait ailleurs.</p>
       <p>Si le jeu d’argent devient un problème pour vous ou un proche : <b>Joueurs Info Service, 09 74 75 13 13</b> (appel non surtaxé), ou joueurs-info-service.fr.</p></div>
-      <div class="box"><h3>Comment ça marche</h3><p>Solde de départ : 100 €. Mise de 0,10 € à 10 000 €. Gain par pari plafonné à 1 000 000 €. Bonus quotidien de 50 €, 200 € tous les 7 jours d’affilée et 1 000 € tous les 30. Cadeau de 200 € tous les deux jours, à partir du surlendemain de l’inscription. Trois missions par jour. Quand vous n’avez plus rien, une recharge de 10 € est possible une fois par heure. Le classement hebdomadaire repart à zéro chaque lundi.</p><p>Tournoi tous les 3 jours, avec un objectif tiré au sort entre 500 € et 5 000 € : le premier à le gagner aux jeux remporte la même somme.</p></div>`;
+      <div class="box"><h3>Comment ça marche</h3><p>Solde de départ : 100 Braises. Mise de 0,10 à 10 000 Braises. Gain par pari plafonné à 1 000 000 Braises. Bonus quotidien de 50 Braises, 200 Braises tous les 7 jours d’affilée et 1 000 Braises tous les 30. Cadeau de 200 Braises tous les deux jours, à partir du surlendemain de l’inscription. Trois missions par jour. Quand vous n’avez plus rien, une recharge de 10 Braises est possible une fois par heure. Le classement hebdomadaire repart à zéro chaque lundi.</p><p>Tournoi tous les 3 jours, avec un objectif tiré au sort entre 500 et 5 000 Braises : le premier à le gagner aux jeux remporte la même somme.</p></div>`;
   }
 };
 function listPage(page, title, key, empty) {

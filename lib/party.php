@@ -279,7 +279,7 @@ function party_action(string $action): ?array {
     case 'race_bet':
         $runner = $in['runner'] ?? null; $amt = (int)round((float)(is_numeric($in['amount'] ?? null) ? $in['amount'] : 0) * 100);
         if (!is_int($runner) || $runner < 0 || $runner > 5) fail('Choisissez une créature');
-        if ($amt < 100 || $amt > 100000) fail('Mise entre 1 € et 1 000 €');
+        if ($amt < 100 || $amt > 100000) fail('Mise entre 1 et 1 000 Braises');
         tx(function () use ($id, $runner, $amt) {
             $n = intdiv(now(), RACE_CYCLE); race_get($n);
             if (now() - $n * RACE_CYCLE >= RACE_BETS) fail('Les mises sont fermées');

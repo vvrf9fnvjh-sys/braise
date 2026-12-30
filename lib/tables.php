@@ -123,7 +123,7 @@ function bj_act(array &$s, int $i, string $op, array $in): void {
         if ($s['phase'] !== 'bet') fail('Les mises sont fermées');
         if ($op === 'clear') { if ($p['bet']) credit($p['uid'], $p['bet']); $p['bet'] = 0; return; }
         $amt = (int)round((float)($in['amount'] ?? 0) * 100);
-        if ($amt < BJ_MIN || $p['bet'] + $amt > BJ_MAX) fail('Mise entre 1 € et 1 000 €');
+        if ($amt < BJ_MIN || $p['bet'] + $amt > BJ_MAX) fail('Mise entre 1 et 1 000 Braises');
         debit($p['uid'], $amt); $p['bet'] += $amt; $p['idle'] = 0; return;
     }
     if ($s['phase'] !== 'play' || $s['turn'] === null || $s['turn'][0] !== $i) fail('Ce n’est pas votre tour');

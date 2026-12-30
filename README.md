@@ -1,6 +1,6 @@
 # Braise — casino fictif
 
-31 jeux, argent virtuel uniquement. Frontend en HTML/CSS/JavaScript, serveur en PHP + SQLite.
+31 jeux. On joue en Braises, une monnaie de jeu sans valeur réelle. Frontend en HTML/CSS/JavaScript, serveur en PHP + SQLite.
 
 ## Prérequis
 

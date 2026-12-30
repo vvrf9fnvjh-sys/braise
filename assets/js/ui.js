@@ -3,7 +3,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const money = v => v.toLocaleString(LANG === 'en' ? 'en-GB' : 'fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\u202f/g, '\u00a0') + ' €';
+const money = v => v.toLocaleString(LANG === 'en' ? 'en-GB' : 'fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\u202f/g, '\u00a0') + '\u00a0\ue0b5';
 const fx = (v, d = 2) => v.toLocaleString(LANG === 'en' ? 'en-GB' : 'fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }) + '×';
 function h(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 
@@ -60,7 +60,7 @@ const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-h
 
 /* Logo : un dé en feu. */
 const LOGO_SRC = 'assets/img/app/logo.webp?v=18', LOGO = `<img class="brandmark" src="${LOGO_SRC}" alt="" draggable="false">`;
-const brand = big => `<div class="logo ${big ? 'big' : ''}">${LOGO}<span>Braise</span></div>`;
+const brand = big => `<div class="logo ${big ? 'big' : ''}">${LOGO}<span data-raw>Braise</span></div>`;
 /* Objets en image (planches découpées) */
 const obj = (name, cls = '') => `<img class="obj ${cls}" src="assets/img/objets/${name}.webp?v=18" alt="" draggable="false">`;
 

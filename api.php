@@ -66,8 +66,8 @@ function me(): array {
 function cents(mixed $v): int {
     if (!is_numeric($v) || !is_finite((float)$v)) fail('Montant invalide');
     $c = (int)round((float)$v * 100);
-    if ($c < MIN_BET) fail('Mise minimale : 0,10 €');
-    if ($c > MAX_BET) fail('Mise maximale : 10 000 €');
+    if ($c < MIN_BET) fail('Mise minimale : 0,10 Braise');
+    if ($c > MAX_BET) fail('Mise maximale : 10 000 Braises');
     return $c;
 }
 function debit(int $uid, int $amount): void {

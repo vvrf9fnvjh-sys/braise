@@ -7,9 +7,9 @@ const RCOL = { commune: '#9aa7bd', peu: '#3ecf6b', rare: '#3f8cff', epique: '#b4
   bleu: '#4b7bff', violet: '#8c52ff', rose: '#e23fd0', rouge: '#ff3d4a', or: '#ffc531' };
 const TIERS = ['', 'Bronze', 'Argent', 'Or', 'Platine', 'Diamant', 'Légende'];
 
-const CLUB = [['boutique', 'Boutique du pirate', 'Roulettes et thèmes', 'pirate', '#12464f'], ['course', 'Course de créatures', 'Une course par minute', 'creatures/m6', '#1f8a4d'], ['braquage', 'Braquage à 4', 'En équipe, salle par salle', 'chest-or', '#59668a'], ['invite', 'Inviter', '200 € chacun', 'gift', '#c2410c'],
+const CLUB = [['boutique', 'Boutique du pirate', 'Roulettes et thèmes', 'pirate', '#12464f'], ['course', 'Course de créatures', 'Une course par minute', 'creatures/m6', '#1f8a4d'], ['braquage', 'Braquage à 4', 'En équipe, salle par salle', 'chest-or', '#59668a'], ['invite', 'Inviter', '200 Braises chacun', 'gift', '#c2410c'],
   ['grattage', 'Ticket à gratter', 'Jusqu’à 500 fois la mise', 'ticket', '#c77b30'], ['direct', 'Tables en direct', 'Blackjack et poker à 4', 'games/blackjack', '#1fa463'],
-  ['tirage', 'Grand tirage', '1 000 000 € chaque soir', 'games/keno', '#d7263d'], ['caisses', 'Caisses d’armes', 'Couteaux et gants', 'crate', '#4059ad'],
+  ['tirage', 'Grand tirage', '1 000 000 Braises chaque soir', 'games/keno', '#d7263d'], ['caisses', 'Caisses d’armes', 'Couteaux et gants', 'crate', '#4059ad'],
   ['boosters', 'Boosters', '48 créatures à collectionner', 'booster', '#8c52ff'], ['coffres', 'Coffres de cartes', 'Habillez votre jeu', 'chest-or', '#0a84a8'],
   ['prestige', 'Prestige', 'Yachts, îles, couronne', 'couronne', '#c8862f'], ['encheres', 'Enchère du jour', 'Un objet unique', 'chateau', '#b0246f'],
   ['argent', 'Virements', 'Envoyer ou demander', 'games/flip', '#13805c'],
@@ -101,7 +101,7 @@ Object.assign(PAGES, {
 
   argent(page, to) {
     page.innerHTML = `${head('Virements', 'La personne reçoit une notification. Il faut avoir joué 20 parties pour envoyer.')}
-      <div class="box"><div class="who"></div><label class="f">Montant (€)<input type="number" min="1" step="1" value="10" inputmode="decimal"></label>
+      <div class="box"><div class="who"></div><label class="f">Montant (\ue0b5)<input type="number" min="1" step="1" value="10" inputmode="decimal"></label>
       <button class="btn go" data-a="give">Envoyer</button><button class="btn" data-a="ask">Demander</button></div>`;
     let peer = null; playerSearch($('.who', page), u => peer = u, +to || 0);
     $$('[data-a]', page).forEach(b => b.onclick = async () => {
@@ -118,7 +118,7 @@ Object.assign(PAGES, {
     let game = 'poker', peer = null;
     page.innerHTML = `${head('Duels', 'Chacun mise la même somme, la meilleure main prend tout. Pas besoin d’être connectés en même temps : vous avez 24 h pour jouer.')}
       <div class="box"><h3>Lancer un défi</h3><div class="seg"><button data-g="poker" class="on">Poker</button><button data-g="blackjack">Blackjack</button></div>
-      <label class="f">Mise (€)<input data-amt type="number" min="1" value="10" inputmode="decimal"></label>
+      <label class="f">Mise (\ue0b5)<input data-amt type="number" min="1" value="10" inputmode="decimal"></label>
       <p class="hint">Contre un joueur précis, ou laissez vide pour ouvrir le défi à tout le monde.</p><div class="who"></div>
       <button class="btn go" data-new>Lancer le défi</button></div><div class="lists"></div>`;
     $$('[data-g]', page).forEach(b => b.onclick = () => { game = b.dataset.g; $$('[data-g]', page).forEach(x => x.classList.toggle('on', x === b)); });
@@ -204,7 +204,7 @@ Object.assign(PAGES, {
 
   caisses(page) {
     const c = App.catalog;
-    page.innerHTML = `${head('Caisses d’armes', 'Objets de collection, sans valeur réelle. Vous pouvez les garder ou les revendre contre des euros fictifs.')}<div class="opening"></div>
+    page.innerHTML = `${head('Caisses d’armes', 'Objets de collection, sans valeur réelle. Vous pouvez les garder ou les revendre contre des Braises.')}<div class="opening"></div>
       ${Object.entries(c.cases).map(([k, box]) => `<div class="box case-${k}">${pic('crate', 'hero-pic')}<h3>${box.name} · ${money(box.price / 100)}</h3>${oddsLine(box.odds)}
         <div class="peek">${box.items.map(ref => thing({ kind: 'weapon', ref })).join('')}</div><button class="btn go" data-open="${k}">Ouvrir pour ${money(box.price / 100)}</button></div>`).join('')}`;
     openBoxes(page, 'case', k => c.cases[k].items.map(ref => ({ kind: 'weapon', ref })));
@@ -273,7 +273,7 @@ Object.assign(PAGES, {
         const lead = a.bidder?.id === App.me.id;
         $('.auc', page).innerHTML = `<div class="box center">${pic('gift', 'hero-pic')}<h2>${esc(a.name)}</h2><p class="hint">Fin dans ${dur(a.in)}</p>
           ${a.bidder ? `<div class="lr">${avatar(a.bidder)}<b>${esc(a.bidder.username)}<small>meilleure enchère</small></b><em>${money(a.bid)}</em></div>` : '<p>Aucune enchère pour l’instant.</p>'}
-          ${lead ? '<p class="w">Vous menez l’enchère</p>' : `<label class="f">Votre enchère (€)<input type="number" min="${a.min}" value="${Math.max(a.min, +typed || 0)}" inputmode="decimal"></label><button class="btn go" data-bid>Enchérir</button>`}</div>
+          ${lead ? '<p class="w">Vous menez l’enchère</p>' : `<label class="f">Votre enchère (\ue0b5)<input type="number" min="${a.min}" value="${Math.max(a.min, +typed || 0)}" inputmode="decimal"></label><button class="btn go" data-bid>Enchérir</button>`}</div>
           <h3>Anciens vainqueurs</h3>${a.past.map(p => `<div class="lr">${avatar(p.user)}<b>${esc(p.name)}<small>${esc(p.user.username)}</small></b><em>${money(p.bid)}</em></div>`).join('') || '<p class="hint">Personne encore.</p>'}`;
       } catch (e) { oops(e); }
     };
@@ -307,7 +307,7 @@ Object.assign(PAGES, {
 
 /** Carte à gratter : le résultat est déjà fixé par le serveur, on ne fait que le découvrir. */
 function scratchCard(el, r, done) {
-  el.innerHTML = `<div class="card9"><div class="cells">${r.cells.map(v => `<div class="${r.payout && v === r.payout ? 'hit' : ''}">${money(v).replace(/[.,]00(?=\s*€)/, '')}</div>`).join('')}</div><canvas></canvas></div>
+  el.innerHTML = `<div class="card9"><div class="cells">${r.cells.map(v => `<div class="${r.payout && v === r.payout ? 'hit' : ''}">${money(v).replace(/[.,]00(?=\s*\ue0b5)/, '')}</div>`).join('')}</div><canvas></canvas></div>
     <p class="hint center">Grattez avec le doigt</p><button class="btn ghost" data-all>Tout gratter</button>`;
   const box = $('.card9', el), c = $('canvas', el), g = c.getContext('2d');
   const w = c.width = box.clientWidth, h = c.height = box.clientHeight;

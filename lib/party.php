@@ -60,9 +60,10 @@ function invite_check(int $uid): void {
 
 /* ---------------- Personnage 2D ---------------- */
 /** Palier nécessaire pour chaque choix : 0 = libre, 1 = Bronze, 2 = Argent, 3 = Or... */
-const LOOKS = [
-    'skin' => [0, 0, 0, 0, 0, 0], 'hair' => [0, 0, 0, 0, 0, 0, 0, 0], 'hairc' => [0, 0, 0, 0, 0, 0, 1, 2], 'eyes' => [0, 0, 0, 0], 'mouth' => [0, 0, 0, 0],
-    'top' => [0, 0, 0, 1, 2, 4], 'topc' => [0, 0, 0, 0, 0, 0, 0, 0], 'extra' => [0, 0, 0, 1, 1, 2, 3, 5], 'back' => [0, 0, 0, 0, 1, 3],
+const LOOKS = [    // palier nécessaire pour chaque élément ; les nouvelles familles s'ajoutent à la fin
+    'skin' => [0, 0, 0, 0, 0, 0, 0, 0], 'hair' => [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], 'hairc' => [0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 1, 2], 'eyes' => [0, 0, 0, 0, 0, 0, 0, 0, 1, 2], 'mouth' => [0, 0, 0, 0, 0, 0, 0, 0, 1],
+    'top' => [0, 0, 0, 1, 2, 4, 0, 0, 0, 0, 1, 2], 'topc' => [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 'extra' => [0, 0, 0, 1, 1, 2, 3, 5, 0, 0, 0, 0, 1, 1, 2, 3], 'back' => [0, 0, 0, 0, 1, 3, 0, 0, 0, 0, 1, 2],
+    'kind' => [0, 0, 0, 0, 0, 0, 1, 1, 2, 3], 'beard' => [0, 0, 0, 0, 0, 0, 0], 'mark' => [0, 0, 0, 0, 0, 0, 1],
 ];
 
 /* ---------------- Course de créatures ---------------- */
@@ -265,7 +266,7 @@ function party_action(string $action): ?array {
     case 'look':
         $look = []; $tier = tier((int)$u['wagered']);
         foreach (LOOKS as $k => $need) {
-            $v = $in['look'][$k] ?? null;
+            $v = $in['look'][$k] ?? 0;
             if (!is_int($v) || !isset($need[$v])) fail('Personnage invalide');
             if ($need[$v] > $tier) fail('Cet élément se débloque à un palier supérieur');
             $look[] = $v;

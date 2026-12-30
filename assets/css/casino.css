@@ -34,7 +34,7 @@
 .fan{display:flex;justify-content:center;align-items:center}
 .fan .pc{width:44px;height:64px;flex:none}.fan .pc+.pc{margin-left:-20px}.dealer .fan .pc{width:52px;height:74px}.dealer .fan .pc+.pc{margin-left:-14px}
 .fan .pc b,.casino .board .pc b{font-size:15px}.fan .pc .ic{width:17px;height:17px}
-.casino .seats{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:100%;align-items:end}
+.casino .seats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:100%;align-items:end}
 .seat{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;border-radius:14px;padding:4px 2px;transition:background .2s,box-shadow .2s}
 .blackjack .seats .p2{transform:translateY(12px)}
 .seat.turn{background:#ffd45c22;box-shadow:0 0 0 2px #ffd45c}

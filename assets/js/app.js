@@ -257,8 +257,8 @@ function lobby(page, onlyGames) {
     page.innerHTML = `${refillBox()}<section class="hero"><div><h1>Salut ${esc(App.me.username)}</h1><p>${GAMES.length} jeux, argent 100 % fictif. Grimpez au classement mondial.</p>
         <a class="btn go" href="#/${d.claimed ? 'classement' : 'bonus'}">${d.claimed ? 'Voir le classement' : 'Récupérer ' + money(d.amount)}</a></div><div class="float">${obj('diamant', 'f1')}${obj('pile', 'f2')}${obj('rubis', 'f3')}${obj('fusee', 'f4')}</div></section>
       <div class="duo"><a class="hall bj home" href="#/direct"><span class="fanned">${cardHTML(0, 'mini')}${cardHTML(23, 'mini')}</span><b>Tables en direct</b><small>Blackjack et poker à 4</small></a><button class="hall home cup" data-tour>${icon('trophy')}<b>Tournoi</b><small>Voir le tournoi</small></button></div>${App.me.hasCode ? '' : `<section class="box"><h3>Protégez votre compte</h3><p class="hint">Créez un code de secours pour ne jamais perdre votre compte.</p><a class="btn go" href="#/profil">Créer mon code</a></section>`}<section class="box missions"></section>${row('Mes favoris', fav)}${row('Joués récemment', recent)}${recent.length ? '' : row('Pour commencer', ['dice', 'mines', 'plinko', 'blackjack', 'roulette', 'crash'].map(i => GAME[i]))}
-      <a class="btn ghost" href="#/jeux">Tous les jeux</a><h3>Le club</h3>${clubGrid()}<section class="feed"></section>`;
-    bindFav(page); bindRefill(page); missionsCard($('.missions', page)); feed($('.feed', page), 'all');
+      <a class="btn ghost" href="#/jeux">Tous les jeux</a><h3>Le club</h3>${clubGrid()}<h3>Gros gains</h3><section class="feed"></section>`;
+    bindFav(page); bindRefill(page); missionsCard($('.missions', page)); feed($('.feed', page), 'week');
     setTimeout(maybeTourPopup, 0);
     return;
   }
@@ -277,15 +277,15 @@ function lobby(page, onlyGames) {
   bindFav(page, () => { if (cat === 'fav') paint(); }); paint(); bindRefill(page);
 }
 function feed(el, mode) {
-  el.innerHTML = `<div class="tabs"><button data-f="all">Paris en direct</button><button data-f="big">Gros gains</button><button data-f="mine">Mes paris</button></div><div class="tw"><table class="tbl"><tbody></tbody></table></div>`;
+  el.innerHTML = `<div class="tabs"><button data-f="week">Cette semaine</button><button data-f="big">Records</button><button data-f="mine">Mes paris</button></div><div class="tw"><table class="tbl"><tbody></tbody></table></div>`;
   const load = async () => {
     try {
       const { rows } = await api('feed', { mode });
-      $('tbody', el).innerHTML = '<tr><th>Jeu</th><th>Joueur</th><th>Mise</th><th>Mult.</th><th>Gain</th></tr>' + (rows.map(r => `<tr><td>${esc(GAME[r.game]?.name || EXTRA_GAMES[r.game] || r.game)}</td><td><button class="lnk" data-user="${r.uid}">${esc(r.user)}</button></td><td>${money(r.bet)}</td><td>${fx(r.mult)}</td><td class="${r.payout > r.bet ? 'w' : 'l'}">${r.payout > r.bet ? '+' : ''}${money(r.payout - r.bet)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Aucun pari pour le moment</td></tr>');
+      $('tbody', el).innerHTML = '<tr><th>Jeu</th><th>Joueur</th><th>Mise</th><th>Mult.</th><th>Gain</th></tr>' + (rows.map(r => `<tr><td>${esc(GAME[r.game]?.name || EXTRA_GAMES[r.game] || r.game)}</td><td><button class="lnk" data-user="${r.uid}">${esc(r.user)}</button></td><td>${money(r.bet)}</td><td>${fx(r.mult)}</td><td class="${r.payout > r.bet ? 'w' : 'l'}">${r.payout > r.bet ? '+' : ''}${money(r.payout - r.bet)}</td></tr>`).join('') || `<tr><td colspan="5" class="empty">${mode === 'mine' ? 'Aucun pari pour le moment' : 'Aucun gain pour le moment. À vous de jouer !'}</td></tr>`);
     } catch { /* réessai au prochain cycle */ }
   };
   $$('[data-f]', el).forEach(b => { b.classList.toggle('on', b.dataset.f === mode); b.onclick = () => { mode = b.dataset.f; $$('[data-f]', el).forEach(x => x.classList.toggle('on', x === b)); load(); }; });
-  load(); clearInterval(App.pageTimer); App.pageTimer = setInterval(() => { if (!document.hidden) load(); }, 6000);
+  load(); clearInterval(App.pageTimer); App.pageTimer = setInterval(() => { if (!document.hidden) load(); }, 15000);
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-user]'); if (!b) return;
@@ -323,6 +323,8 @@ const PAGES = {
     bindFav(page);
     if (id === 'blackjack' || id === 'videopoker') page.insertAdjacentHTML('beforeend', `<a class="btn go livelink" href="#/${id === 'blackjack' ? 'table/blackjack' : 'direct'}">Jouer en direct à 4</a>`);
     if (id === 'roulette' || g.cat === 'cartes') page.insertAdjacentHTML('beforeend', `<a class="btn ghost sh-skinlink" href="#/style/${id === 'roulette' ? 'roulette' : 'cartes'}">${id === 'roulette' ? 'Changer le skin de la roulette' : 'Changer mes cartes'}</a>`);
+    page.insertAdjacentHTML('beforeend', '<section class="box topwins"><h3>Plus gros gains sur ce jeu</h3><div></div></section>');
+    api('feed', { mode: 'big', game: id }).then(({ rows }) => { const el = $('.topwins div', page); if (el) el.innerHTML = rows.map((r, i) => `<button class="lr" data-user="${r.uid}"><i>${i + 1}</i><b data-raw>${esc(r.user)}</b><small>${fx(r.mult)}</small><span class="w">+${money(r.payout - r.bet)}</span></button>`).join('') || '<p class="hint">Aucun gain pour le moment. À vous de jouer !</p>'; }).catch(() => {});
     App.ctx = makeContext(g, page);
     G[id](App.ctx);
   },
@@ -454,7 +456,7 @@ const PAGES = {
   },
 
   stats(page) {
-    page.innerHTML = '<h2>Mes paris</h2><div class="sg"></div><section class="feed"></section>';
+    page.innerHTML = '<h2>Mes paris</h2><div class="sg"></div><h3>Mes paris des 8 derniers jours</h3><section class="feed"></section>';
     api('me').then(r => { App.setMe(r.me); if (page.isConnected) $('.sg', page).innerHTML = statGrid(r.me) + `<p class="hint">Bilan des jeux : <b class="${r.me.won >= r.me.wagered ? 'w' : 'l'}">${money(r.me.won - r.me.wagered)}</b></p>`; }).catch(oops);
     feed($('.feed', page), 'mine');
   },

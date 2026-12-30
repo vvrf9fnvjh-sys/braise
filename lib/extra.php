@@ -14,14 +14,15 @@ function now(): int { return time() + (int)getenv('BRAISE_NOW_OFFSET'); }   // d
 
 function migrate(): void {
     $v = (int)db()->query('PRAGMA user_version')->fetchColumn();
-    if ($v >= 8) return;
+    if ($v >= 9) return;
     if ($v < 2) migrate_club();
     if ($v < 3) migrate_lang();
     if ($v < 4) migrate_social();
     if ($v < 5) migrate_tour();
     if ($v < 6) migrate_tables();
     if ($v < 7) migrate_party();
-    migrate_shop();
+    if ($v < 8) migrate_shop();
+    migrate_upkeep();
 }
 function migrate_lang(): void {
     tx(function () {

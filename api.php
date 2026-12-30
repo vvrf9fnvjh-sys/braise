@@ -7,6 +7,7 @@ require __DIR__ . '/lib/social.php';
 require __DIR__ . '/lib/tables.php';
 require __DIR__ . '/lib/party.php';
 require __DIR__ . '/lib/shop.php';
+require __DIR__ . '/lib/upkeep.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -78,6 +79,7 @@ function settle(int $uid, string $game, int $bet, int $payout): array {
     q('UPDATE users SET balance=balance+?, wagered=wagered+?, won=won+?, bets_count=bets_count+1,
        best_mult=MAX(best_mult,?), best_win=MAX(best_win,?) WHERE id=?', [$payout, $bet, $payout, $mult, $payout - $bet, $uid]);
     q('INSERT INTO bets(user_id,game,amount,payout,mult,created) VALUES(?,?,?,?,?,?)', [$uid, $game, $bet, $payout, $mult, time()]);
+    record_win($uid, $game, $bet, $payout, (float)$mult);
     tour_check($uid);
     invite_check($uid);
     return ['bet' => $bet / 100, 'payout' => $payout / 100, 'mult' => $mult];
@@ -226,9 +228,8 @@ try {
 
     case 'feed':
         $u = me(); $mode = str_in('mode');
-        $where = $mode === 'mine' ? 'WHERE b.user_id=' . (int)$u['id'] : ($mode === 'big' ? 'WHERE b.payout>b.amount AND b.created>=' . (time() - 604800) : '');
-        $order = $mode === 'big' ? 'b.payout-b.amount DESC' : 'b.id DESC';
-        $rows = q("SELECT b.*, u.username, u.id uid FROM bets b JOIN users u ON u.id=b.user_id $where ORDER BY $order LIMIT 15")->fetchAll();
+        $rows = $mode === 'mine' ? q('SELECT b.*, u.username, u.id uid FROM bets b JOIN users u ON u.id=b.user_id WHERE b.user_id=? ORDER BY b.id DESC LIMIT 15', [$u['id']])->fetchAll()
+            : records($mode === 'week' ? 'week' : 'all', str_in('game'));
         $out = ['rows' => array_map(fn($r) => ['game' => $r['game'], 'user' => $r['username'], 'uid' => (int)$r['uid'], 'bet' => $r['amount'] / 100,
                 'payout' => $r['payout'] / 100, 'mult' => (float)$r['mult'], 'time' => (int)$r['created']], $rows)]; break;
 
@@ -328,7 +329,7 @@ try {
     case 'poll':
         $u = me(); session_write_close();
         q('UPDATE users SET last_seen=? WHERE id=?', [time(), $u['id']]);
-        settle_draws(); settle_auctions(); expire_duels(); tables_sweep(); races_settle();
+        settle_draws(); settle_auctions(); expire_duels(); tables_sweep(); races_settle(); upkeep();
         $since = (int)(body()['since'] ?? -1);
         $max = (int)(row('SELECT MAX(id) m FROM messages WHERE receiver_id=?', [$u['id']])['m'] ?? 0);
         $new = [];

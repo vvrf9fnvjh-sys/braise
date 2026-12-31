@@ -14,7 +14,7 @@ function now(): int { return time() + (int)getenv('BRAISE_NOW_OFFSET'); }   // d
 
 function migrate(): void {
     $v = (int)db()->query('PRAGMA user_version')->fetchColumn();
-    if ($v >= 10) return;
+    if ($v >= 11) return;
     if ($v < 2) migrate_club();
     if ($v < 3) migrate_lang();
     if ($v < 4) migrate_social();
@@ -23,7 +23,8 @@ function migrate(): void {
     if ($v < 7) migrate_party();
     if ($v < 8) migrate_shop();
     if ($v < 9) migrate_upkeep();
-    migrate_coin();
+    if ($v < 10) migrate_coin();
+    migrate_entries();
 }
 /* Les euros deviennent des Braises (mêmes montants) : on corrige les notifications déjà écrites. */
 function migrate_coin(): void {

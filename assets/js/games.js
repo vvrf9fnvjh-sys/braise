@@ -48,6 +48,7 @@ function makeContext(game, root) {
     outcome(r) {
       if (!ctx.alive) return;
       const win = r.payout > r.bet;
+      if (r.tour != null) tourScore(r.tour);
       ctx.history(r.mult, win);
       $('.pop', root)?.remove();
       if (r.payout > 0 && r.mult >= 1) {
@@ -123,14 +124,18 @@ function rounds(ctx, { fields = '', stage, params = () => ({}), draw, cashable =
     if (cash) { cash.hidden = !live || r.steps < 1; if (live && r.steps) cash.innerHTML = `Encaisser ${money(Math.floor(r.bet * r.mult * 100) / 100)}`; }
     draw(r, fresh);
   }
-  async function send(move, data = {}) {
-    if (busy) return; busy = true;
+  let turn = 0;
+  async function send(move, data = {}, now = false) {      // now : passe devant une vérification en cours, dont la réponse est alors ignorée
+    if (busy && !now) return; busy = true;
+    const mine = now ? ++turn : turn; if (move.op === 'start') start.disabled = true;
     try {
       const res = await api('round', { game: ctx.game.id, move, ...data });
+      if (mine !== turn && !res.round?.over) return;             // dépassée, sauf si elle annonce la fin de la partie
+      if (now && !res.round) return;                             // déjà réglée par la vérification en cours, qui va répondre
       App.setBalance(res.balance);
       if (ctx.alive) { paint(res.round, move.op === 'start'); if (res.result) ctx.outcome(res.result); }
-    } catch (e) { oops(e); }
-    busy = false;
+    } catch (e) { if (mine === turn) oops(e); }
+    finally { if (mine === turn) { busy = false; start.disabled = false; } }
   }
   start.onclick = () => { try { Sound.click(); send({ op: 'start' }, { bet: ctx.bet(), params: params() }); } catch (e) { oops(e); } };
   if (cash) cash.onclick = () => send({ op: 'cashout' });
@@ -759,15 +764,16 @@ G.videopoker = ctx => {
 
 /* ---- Crash ---- */
 G.crash = ctx => {
-  let ap, raf = 0, poll = 0, t0 = 0, round = null;
+  let ap, raf = 0, poll = 0, t0 = 0, aim = 0, round = null, cashing = false, shown = 1;
   const K = 0.15, ship = new Image(), boom = new Image(); ship.src = 'assets/img/objets/fusee.webp?v=18'; boom.src = 'assets/img/objets/explosion.webp?v=18';
   const stop = () => { cancelAnimationFrame(raf); clearInterval(poll); raf = poll = 0; };
+  const write = (el, s) => { const n = el?.firstChild; if (!n) { if (el) el.textContent = s; } else if (n.nodeValue !== s) n.nodeValue = s; };
   function curve(mult, color) {
     const c = $('canvas', ctx.stage).getContext('2d'), W = 700, H = 420;
     const T = Math.log(mult) / K, tMax = Math.max(8, T * 1.15), mMax = Math.max(2, mult * 1.2);
     const X = t => 60 + t / tMax * (W - 84), Y = m => H - 30 - (m - 1) / (mMax - 1) * (H - 60);
     c.clearRect(0, 0, W, H);
-    c.strokeStyle = '#2b3447'; c.fillStyle = '#8c9bb5'; c.font = '600 18px Outfit, system-ui'; c.lineWidth = 1;
+    c.strokeStyle = '#ffffff1c'; c.fillStyle = '#a9b6cf'; c.font = '600 18px Outfit, system-ui'; c.lineWidth = 1;
     for (let i = 0; i <= 4; i++) { const m = 1 + (mMax - 1) * i / 4; c.beginPath(); c.moveTo(60, Y(m)); c.lineTo(W - 20, Y(m)); c.stroke(); c.fillText(m.toFixed(1) + '×', 6, Y(m) + 4); }
     c.beginPath(); c.moveTo(X(0), Y(1));
     for (let i = 1; i <= 60; i++) { const t = T * i / 60; c.lineTo(X(t), Y(Math.exp(K * t))); }
@@ -777,37 +783,46 @@ G.crash = ctx => {
     const back = Math.max(0, T - .25), angle = T > .3 ? Math.atan2(X(T) - X(back), Y(Math.exp(K * back)) - Y(mult)) : Math.PI / 4;
     if (pic.complete && pic.naturalWidth) { c.save(); c.translate(Math.min(X(T), W - 50), Math.max(Y(mult), 50)); if (!dead) c.rotate(angle); c.drawImage(pic, -size / 2, -size / 2, size, size); c.restore(); }
   }
-  function tick() {
+  function tick(now) {
     if (!ctx.alive) return stop();
-    const m = Math.floor(Math.exp(K * (performance.now() - t0) / 1000) * 100) / 100;
-    curve(m, '#ff7a1a'); $('.huge', ctx.stage).textContent = fx(m);
-    const cash = $('[data-now]', ctx.panel); if (cash && round) cash.textContent = `Encaisser ${money(Math.floor(round.bet * m * 100) / 100)}`;
+    t0 += (aim - t0) * .08;                                    // l'horloge se recale en douceur, jamais d'un coup
+    const real = Math.max(1, Math.exp(K * (now - t0) / 1000)), auto = round?.auto || 0, top = auto && real >= auto ? auto : real;
+    shown = Math.floor(top * 100 + 1e-6) / 100;
+    curve(Math.max(1.0001, top), '#ff7a1a'); write($('.huge', ctx.stage), fx(shown));
+    if (round) write($('[data-now]', ctx.panel), `Encaisser ${money(Math.floor(round.bet * shown * 100 + 1e-6) / 100)}`);
     raf = requestAnimationFrame(tick);
   }
+  const watch = () => { if (ctx.alive) ap.send({ op: 'status' }); else stop(); };
   ap = rounds(ctx, {
     cashable: false,
     fields: fNum('auto', 'Encaissement automatique (facultatif)', '', '0.1', '1.01'),
-    stage: '<div class="crash"><canvas width="700" height="420"></canvas><div class="huge">1,00×</div></div>',
+    stage: '<div class="crash"><canvas width="700" height="420"></canvas><div class="huge">1,00×</div><p class="crinfo"></p></div>',
     extra: '<button class="btn cash" data-now hidden>Encaisser</button>',
     params: () => ({ auto: +ctx.val('auto') || 0 }),
     draw(r) {
-      round = r;
-      const big = $('.huge', ctx.stage); $('[data-now]', ctx.panel).hidden = !r || r.over;
+      round = r; cashing = false;
+      const big = $('.huge', ctx.stage), info = $('.crinfo', ctx.stage); $('[data-now]', ctx.panel).hidden = !r || r.over;
       if (r && !r.over) {
-        t0 = performance.now() - r.elapsed * 1000; big.className = 'huge';
-        if (!raf) { raf = requestAnimationFrame(tick); poll = setInterval(() => { if (ctx.alive) ap.send({ op: 'status' }); else stop(); }, 400); ctx.timers.push(poll); }
+        const seen = performance.now() - r.elapsed * 1000;      // la réponse arrive toujours un peu tard : la plus rapide est la plus juste
+        if (!raf) { t0 = aim = seen; info.textContent = ''; big.className = 'huge'; raf = requestAnimationFrame(tick); poll = setInterval(watch, 350); ctx.timers.push(poll); }
+        else aim = Math.min(aim, seen);
       } else {
         stop();
         if (r) {
           const end = r.won ? r.mult : r.point;
           curve(Math.max(1.0001, end), r.won ? '#21d07a' : '#ff4d6d'); big.textContent = fx(end); big.className = 'huge bump ' + (r.won ? 'w' : 'l');
-          if (r.won) $('.crash', ctx.stage).dataset.info = `La fusée aurait explosé à ${fx(r.point)}`; else delete $('.crash', ctx.stage).dataset.info;
+          info.textContent = r.won ? `La fusée aurait explosé à ${fx(r.point)}` : '';
         } else { curve(1.0001, '#ff7a1a'); ship.onload = () => { if (!round) curve(1.0001, '#ff7a1a'); }; }
       }
     }
   });
-  // les clics d'encaissement doivent passer même si une vérification est en cours
-  $('[data-now]', ctx.panel).onclick = async () => {
-    for (let i = 0; i < 20 && ap.live; i++) { await ap.send({ op: 'cashout' }); if (ap.live) await sleep(30); }
-  };
+  // on réagit dès que le doigt touche le bouton : le chiffre se fige et c'est lui qui est payé
+  async function cash() {
+    if (cashing || !ap.live || !raf) return;
+    cashing = true; stop(); navigator.vibrate?.(15); Sound.click();
+    const at = shown; $('.huge', ctx.stage).className = 'huge w'; curve(Math.max(1.0001, at), '#21d07a');
+    for (let i = 0; i < 3 && cashing && ctx.alive; i++) { await ap.send({ op: 'cashout', at }, {}, true); if (cashing) await sleep(400); }
+    if (cashing && ctx.alive) { cashing = false; ap.send({ op: 'get' }); }
+  }
+  const btn = $('[data-now]', ctx.panel); btn.addEventListener('pointerdown', e => { if (e.button === 0) cash(); }); btn.onclick = cash;
 };

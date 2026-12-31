@@ -30,16 +30,16 @@ function shop_catalog(): array {
     $wheels = [];
     foreach ($w as $k => $v) $wheels[$k] = array_combine(['name', 'rarity', 'price', 'r1', 'r2', 'b1', 'b2', 'g1', 'g2', 'metal', 'w1', 'w2', 'felt', 'mark'], $v);
     $t = [   // accent clair, accent, fonds (3), traits, lueurs (2)
-        'glacier' => ['Glacier', 'commune', 10000, '#8fdcff', '#35a7f0', '#0d1622', '#142235', '#1d3149', '#2c4766', '#0f3a5c', '#1a2f6b'],
-        'emeraude' => ['Émeraude', 'commune', 10000, '#8df0b8', '#22c277', '#0c1713', '#12241d', '#1b352b', '#28503f', '#0e4a33', '#123f4a'],
-        'lavande' => ['Lavande', 'peu', 30000, '#d8c2ff', '#a37bff', '#14111f', '#1f1a30', '#2c2545', '#433868', '#3a2468', '#1c2a6b'],
-        'rubis' => ['Rubis', 'peu', 30000, '#ff9db0', '#ff4d6d', '#1a0e13', '#28151d', '#3b1f2b', '#5c3042', '#5c1428', '#3a1450'],
-        'cerisier' => ['Cerisier', 'rare', 100000, '#ffd0e2', '#ff7fb0', '#1b1119', '#2a1a27', '#3e2638', '#5f3b55', '#7a2a55', '#4a2470'],
-        'tropiques' => ['Tropiques', 'rare', 100000, '#ffe27a', '#ff9d3c', '#07191c', '#0c282c', '#123b40', '#1f5a60', '#a33c2a', '#0a6a72'],
-        'corsaire' => ['Corsaire', 'epique', 500000, '#ffe08a', '#e0a526', '#17110b', '#251b11', '#38291a', '#5a4228', '#5c3a12', '#12464f'],
-        'neon' => ['Néon', 'epique', 500000, '#7dfff2', '#19d8e8', '#0b0618', '#150c2b', '#221444', '#4b2590', '#7a0f7a', '#0f3aa0'],
-        'aurore' => ['Aurore', 'legendaire', 2500000, '#b4ffd9', '#3fe0a8', '#08121c', '#0f1f2e', '#183246', '#295066', '#0f7a66', '#5a24a8'],
-        'ornoir' => ['Or noir', 'mythique', 10000000, '#fff0b0', '#f2bd2e', '#070707', '#121110', '#1f1c17', '#5a4718', '#5a4208', '#2e2206'],
+        'glacier' => ['Glacier', 'commune', 5000, '#8fdcff', '#35a7f0', '#0d1622', '#142235', '#1d3149', '#2c4766', '#0f3a5c', '#1a2f6b'],
+        'emeraude' => ['Émeraude', 'commune', 5000, '#8df0b8', '#22c277', '#0c1713', '#12241d', '#1b352b', '#28503f', '#0e4a33', '#123f4a'],
+        'lavande' => ['Lavande', 'peu', 15000, '#d8c2ff', '#a37bff', '#14111f', '#1f1a30', '#2c2545', '#433868', '#3a2468', '#1c2a6b'],
+        'rubis' => ['Rubis', 'peu', 15000, '#ff9db0', '#ff4d6d', '#1a0e13', '#28151d', '#3b1f2b', '#5c3042', '#5c1428', '#3a1450'],
+        'cerisier' => ['Cerisier', 'rare', 50000, '#ffd0e2', '#ff7fb0', '#1b1119', '#2a1a27', '#3e2638', '#5f3b55', '#7a2a55', '#4a2470'],
+        'tropiques' => ['Tropiques', 'rare', 50000, '#ffe27a', '#ff9d3c', '#07191c', '#0c282c', '#123b40', '#1f5a60', '#a33c2a', '#0a6a72'],
+        'corsaire' => ['Corsaire', 'epique', 250000, '#ffe08a', '#e0a526', '#17110b', '#251b11', '#38291a', '#5a4228', '#5c3a12', '#12464f'],
+        'neon' => ['Néon', 'epique', 250000, '#7dfff2', '#19d8e8', '#0b0618', '#150c2b', '#221444', '#4b2590', '#7a0f7a', '#0f3aa0'],
+        'aurore' => ['Aurore', 'legendaire', 1250000, '#b4ffd9', '#3fe0a8', '#08121c', '#0f1f2e', '#183246', '#295066', '#0f7a66', '#5a24a8'],
+        'ornoir' => ['Or noir', 'mythique', 5000000, '#fff0b0', '#f2bd2e', '#070707', '#121110', '#1f1c17', '#5a4718', '#5a4208', '#2e2206'],
     ];
     $themes = [];
     foreach ($t as $k => $v) $themes[$k] = array_combine(['name', 'rarity', 'price', 'acc2', 'acc', 'bg', 'bg2', 'bg3', 'line', 'g1', 'g2'], $v);

@@ -55,7 +55,7 @@ function daily_amount(int $day): int { return $day % 30 === 0 ? 100000 : ($day %
 function me_payload(array $u): array {
     return public_user($u) + [
         'balance' => $u['balance'] / 100, 'wagered' => $u['wagered'] / 100, 'won' => $u['won'] / 100, 'bets' => (int)$u['bets_count'],
-        'bestMult' => (float)$u['best_mult'], 'bestWin' => $u['best_win'] / 100, 'created' => (int)$u['created'], 'daily' => daily_info($u), 'skin' => $u['skin'], 'wheel' => $u['wheel'], 'theme' => $u['theme'], 'lang' => $u['lang'], 'gift' => gift_ready($u), 'hasCode' => $u['recovery'] !== '', 'myLook' => $u['look'], 'looks' => LOOKS, 'refillIn' => max(0, (int)$u['last_refill'] + 3600 - now()),
+        'bestMult' => (float)$u['best_mult'], 'bestWin' => $u['best_win'] / 100, 'created' => (int)$u['created'], 'daily' => daily_info($u), 'skin' => $u['skin'], 'wheel' => $u['wheel'], 'theme' => $u['theme'], 'tour' => tour_mine((int)$u['id']), 'lang' => $u['lang'], 'gift' => gift_ready($u), 'hasCode' => $u['recovery'] !== '', 'myLook' => $u['look'], 'looks' => LOOKS, 'refillIn' => max(0, (int)$u['last_refill'] + 3600 - now()),
     ];
 }
 function me(): array {
@@ -73,16 +73,17 @@ function cents(mixed $v): int {
 function debit(int $uid, int $amount): void {
     if (q('UPDATE users SET balance=balance-? WHERE id=? AND balance>=?', [$amount, $uid, $amount])->rowCount() !== 1) fail('Solde insuffisant');
 }
-function settle(int $uid, string $game, int $bet, int $payout): array {
+/** $placed : moment où la mise a été posée ; un pari commencé avant l'inscription au tournoi n'y compte pas. */
+function settle(int $uid, string $game, int $bet, int $payout, ?int $placed = null): array {
     $payout = min($payout, MAX_PAYOUT);
     $mult = $bet ? round($payout / $bet, 4) : 0;
     q('UPDATE users SET balance=balance+?, wagered=wagered+?, won=won+?, bets_count=bets_count+1,
        best_mult=MAX(best_mult,?), best_win=MAX(best_win,?) WHERE id=?', [$payout, $bet, $payout, $mult, $payout - $bet, $uid]);
     q('INSERT INTO bets(user_id,game,amount,payout,mult,created) VALUES(?,?,?,?,?,?)', [$uid, $game, $bet, $payout, $mult, time()]);
     record_win($uid, $game, $bet, $payout, (float)$mult);
-    tour_check($uid);
+    $tour = tour_count($uid, $payout - $bet, $placed);
     invite_check($uid);
-    return ['bet' => $bet / 100, 'payout' => $payout / 100, 'mult' => $mult];
+    return ['bet' => $bet / 100, 'payout' => $payout / 100, 'mult' => $mult, 'tour' => $tour];
 }
 function balance(int $uid): float { return row('SELECT balance FROM users WHERE id=?', [$uid])['balance'] / 100; }
 function next_rng(array $u): Rng {
@@ -183,7 +184,7 @@ try {
                 if ($s) fail('Une partie est déjà en cours');
                 $bet = cents(body()['bet'] ?? null); debit($uid, $bet);
                 $rng = next_rng($u);
-                $s = round_start($g, (array)(body()['params'] ?? []), $rng) + ['bet' => $bet, 'total' => $bet];
+                $s = round_start($g, (array)(body()['params'] ?? []), $rng) + ['bet' => $bet, 'total' => $bet, 'at' => now()];
                 $s['rng'] = [$rng->server, $rng->client, $rng->nonce, $rng->cursor];
                 if ($g === 'blackjack' && (bj_value($s['hands'][0]['cards'])[0] === 21 || bj_value($s['dealer'])[0] === 21)) bj_settle($s, $rng);
             } else {
@@ -201,9 +202,9 @@ try {
             $res = null;
             if ($s['over']) {
                 // au blackjack le multiplicateur porte sur la mise initiale (double et séparation comprises)
-                $res = settle($uid, $g, $s['total'], (int)floor($s['bet'] * $s['mult'] + 1e-6));
+                $res = settle($uid, $g, $s['total'], (int)floor($s['bet'] * $s['mult'] + 1e-6), (int)($s['at'] ?? 0));
                 q('DELETE FROM rounds WHERE user_id=? AND game=?', [$uid, $g]);
-            } else {
+            } elseif (!$saved || $op !== 'status') {       // une simple vérification n'écrit rien : réponse plus rapide
                 q('INSERT INTO rounds(user_id,game,state) VALUES(?,?,?) ON CONFLICT(user_id,game) DO UPDATE SET state=excluded.state', [$uid, $g, json_encode($s)]);
             }
             $view = round_view($g, $s); $view['bet'] = $s['bet'] / 100; $view['total'] = $s['total'] / 100;
@@ -335,7 +336,7 @@ try {
         $new = [];
         if ($since >= 0) foreach (q('SELECT m.id mid, m.body, m.kind, u.* FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.receiver_id=? AND m.id>? ORDER BY m.id LIMIT 5', [$u['id'], $since]) as $r)
             $new[] = ['from' => public_user($r), 'body' => $r['body'], 'kind' => $r['kind']];
-        $out = ['unread' => (int)row('SELECT COUNT(*) n FROM messages WHERE receiver_id=? AND read_at IS NULL', [$u['id']])['n'], 'last' => $max, 'new' => $new, 'balance' => balance((int)$u['id']), 'tourWon' => (string)(row('SELECT day FROM tournaments WHERE winner_id=? AND day=?', [$u['id'], tour_period()[0]])['day'] ?? ''), 'gift' => gift_ready(user_row((int)$u['id']))]; break;
+        $out = ['unread' => (int)row('SELECT COUNT(*) n FROM messages WHERE receiver_id=? AND read_at IS NULL', [$u['id']])['n'], 'last' => $max, 'new' => $new, 'balance' => balance((int)$u['id']), 'tourWon' => (string)(row('SELECT day FROM tournaments WHERE winner_id=? AND day=?', [$u['id'], tour_period()[0]])['day'] ?? ''), 'gift' => gift_ready(user_row((int)$u['id'])), 'tour' => tour_mine((int)$u['id'])]; break;
 
     default: $out = table_action($action) ?? party_action($action) ?? shop_action($action) ?? social_action($action) ?? extra_action($action);
     }

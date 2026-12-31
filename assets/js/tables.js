@@ -149,9 +149,25 @@ const pokerView = {
 };
 
 /* ---------- Roulette ---------- */
+const wheelStage = ref => `<div class="rwood"><div class="wheelbox">${wheelSVG(ref, 'spin')}<div class="orbit"><i class="ball"></i></div></div><div class="hub">–</div></div>`;
+/* Le plateau tourne dans un sens, la bille dans l'autre, et elle tombe dans la case gagnante. */
+async function rollWheel(box, s, number) {
+  const wheel = $('.spin', box), orbit = $('.orbit', box), ball = $('.ball', box), hub = $('.hub', box);
+  hub.textContent = '…'; hub.className = 'hub';
+  const end = s.turn + 360 * 3 + Math.random() * 360, angle = (WHEEL_ORDER.indexOf(number) + .5) * 360 / 37;
+  const ballEnd = s.ball - 360 * 6 - ((s.ball - (end + angle)) % 360 + 360) % 360;
+  const time = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 5200;
+  const spin = (el, from, to, easing) => el.animate([{ transform: `rotate(${from}deg)` }, { transform: `rotate(${to}deg)` }], { duration: time, easing, fill: 'forwards' });
+  spin(orbit, s.ball, ballEnd, 'cubic-bezier(.15,.55,.25,1)');
+  ball.animate([{ top: '3%' }, { top: '3%', offset: .55 }, { top: '15%', offset: .68 }, { top: '9%', offset: .76 }, { top: '17%', offset: .86 }, { top: '14.5%', offset: .92 }, { top: '16.5%' }], { duration: time, fill: 'forwards' });
+  let done = false; (async () => { for (let k = 0; !done && hub.isConnected; k++) { Sound.tick(); await sleep(60 + k * 9); } })();
+  await spin(wheel, s.turn, end, 'cubic-bezier(.2,.5,.3,1)').finished.catch(() => {});
+  done = true; s.turn = end; s.ball = ballEnd;
+  hub.textContent = number; hub.className = 'hub bump ' + (number === 0 ? 'g' : WHEEL_RED.includes(number) ? 'r' : 'b');
+}
 G.roulette = ctx => {
   const RED = WHEEL_RED, ORDER = WHEEL_ORDER;
-  const bets = {}, undo = []; let chip = 1, turn = 0, ballTurn = 0;
+  const bets = {}, undo = []; let chip = 1; const spun = { turn: 0, ball: 0 };
   const col = n => n === 0 ? 'g' : RED.includes(n) ? 'r' : 'b';
   const cell = (k, label, area, cls = '') => `<button class="rc ${cls}" data-k="${k}" style="grid-area:${area}"><span>${label}</span><i></i></button>`;
   const nums = [];
@@ -166,27 +182,14 @@ G.roulette = ctx => {
     noBet: true, label: 'Lancer la bille',
     fields: `<div class="f">Valeur du jeton${chips([0.1, 0.5, 1, 5, 25, 100], 1)}</div>
       <p class="hint">Total sur le tapis : <b data-tot>0,00 \ue0b5</b></p><div class="row"><button class="btn ghost" data-undo>Annuler</button><button class="btn ghost" data-x2>Doubler</button><button class="btn ghost" data-clear>Effacer</button></div>`,
-    stage: `<div class="roulette" style="${wheelVars(App.me.wheel)}"><div class="rwood"><div class="wheelbox">${wheelSVG(App.me.wheel, 'spin')}<div class="orbit"><i class="ball"></i></div></div><div class="hub">–</div></div>
+    stage: `<div class="roulette" style="${wheelVars(App.me.wheel)}">${wheelStage(App.me.wheel)}
       <div class="rtable">${layout}</div></div>`,
     params: () => ({ bets }),
     async animate(d) {
-      const wheel = $('.spin', ctx.stage), orbit = $('.orbit', ctx.stage), ball = $('.ball', ctx.stage), hub = $('.hub', ctx.stage);
-      hub.textContent = '…'; hub.className = 'hub';
       $$('.rc.hit', ctx.stage).forEach(x => x.classList.remove('hit'));
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      // le plateau tourne dans un sens, la bille dans l'autre, et elle tombe dans la case gagnante
-      const end = turn + 360 * 3 + Math.random() * 360, angle = (ORDER.indexOf(d.number) + .5) * 360 / 37;
-      const ballEnd = ballTurn - 360 * 6 - ((ballTurn - (end + angle)) % 360 + 360) % 360;
-      const time = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 5200;
-      const spin = (el, from, to, easing) => el.animate([{ transform: `rotate(${from}deg)` }, { transform: `rotate(${to}deg)` }], { duration: time, easing, fill: 'forwards' });
-      spin(orbit, ballTurn, ballEnd, 'cubic-bezier(.15,.55,.25,1)');
-      ball.animate([{ top: '3%' }, { top: '3%', offset: .55 }, { top: '15%', offset: .68 }, { top: '9%', offset: .76 }, { top: '17%', offset: .86 }, { top: '14.5%', offset: .92 }, { top: '16.5%' }], { duration: time, fill: 'forwards' });
-      let done = false; const ticks = (async () => { for (let k = 0; !done; k++) { Sound.tick(); await sleep(60 + k * 9); } })();
-      await spin(wheel, turn, end, 'cubic-bezier(.2,.5,.3,1)').finished.catch(() => {});
-      done = true; turn = end; ballTurn = ballEnd;
-      hub.textContent = d.number; hub.className = 'hub bump ' + col(d.number);
+      await rollWheel(ctx.stage, spun, d.number);
       $(`[data-k="n${d.number}"]`, ctx.stage)?.classList.add('hit');
-      await ticks;
     }
   });
   const paint = () => {

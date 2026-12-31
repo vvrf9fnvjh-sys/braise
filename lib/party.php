@@ -137,7 +137,7 @@ function heist_state(): array { return ['seats' => array_fill(0, SEATS, null), '
 function heist_in(array $s): array { return array_filter($s['seats'], fn($p) => $p && $p['out'] === null); }
 function heist_out(array &$s, int $i, float $mult): void {
     $p = $s['seats'][$i]; $pay = (int)floor($p['stake'] * $mult + 1e-6);
-    settle($p['uid'], 'braquage', $p['stake'], $pay);
+    settle($p['uid'], 'braquage', $p['stake'], $pay, $p['at'] ?? null);
     $s['seats'][$i]['out'] = $pay;
 }
 function heist_tick(array &$s): void {
@@ -199,7 +199,7 @@ function heist_action(int $id, array $in): array {
             [$tid, $s] = $best;
             debit($id, HEIST_STAKES[$level]);
             $i = 0; while ($s['seats'][$i]) $i++;
-            $s['seats'][$i] = ['uid' => $id, 'seen' => now(), 'gone' => false, 'stake' => HEIST_STAKES[$level], 'vote' => null, 'out' => null];
+            $s['seats'][$i] = ['uid' => $id, 'seen' => now(), 'at' => now(), 'gone' => false, 'stake' => HEIST_STAKES[$level], 'vote' => null, 'out' => null];
             q("INSERT OR REPLACE INTO seats VALUES(?,'braquage',?)", [$id, $tid]);
         } elseif (!$t) return ['heist' => null, 'balance' => balance($id)];
         else { $tid = (int)$t['id']; $level = (int)$t['level']; $s = json_decode($t['state'], true); }

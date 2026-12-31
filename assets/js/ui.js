@@ -3,8 +3,10 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const money = v => v.toLocaleString(LANG === 'en' ? 'en-GB' : 'fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\u202f/g, '\u00a0') + '\u00a0\ue0b5';
-const fx = (v, d = 2) => v.toLocaleString(LANG === 'en' ? 'en-GB' : 'fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }) + '×';
+/* Un seul formateur par précision : en créer un à chaque image ralentissait les animations. */
+const NF = {}, nf = d => NF[d] ||= new Intl.NumberFormat(LANG === 'en' ? 'en-GB' : 'fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const money = v => nf(2).format(v).replace(/\u202f/g, '\u00a0') + '\u00a0\ue0b5';
+const fx = (v, d = 2) => nf(d).format(v) + '×';
 function h(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 
 /* Icônes SVG (tracés sur une grille 24) */

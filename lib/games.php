@@ -475,9 +475,11 @@ function round_move(string $g, array &$s, array $mv, Rng $rng): int {
             if ($a !== 'status' && $a !== 'cashout') fail('Action impossible');
             $now = f2(exp(CRASH_K * (microtime(true) - $s['start'])));
             $s['now'] = $now;
-            if ($s['auto'] && $s['auto'] <= $s['point'] && $now >= $s['auto']) { $s['mult'] = $s['auto']; $s['over'] = $s['won'] = true; }
-            elseif ($now >= $s['point']) $lose();
-            elseif ($a === 'cashout') { $s['mult'] = $now; $s['over'] = $s['won'] = true; }
+            // le joueur encaisse ce qu'il voyait en appuyant, jamais plus que la valeur réelle ; l'espérance reste la même pour tout multiplicateur annoncé
+            $claim = $a === 'cashout' ? (is_numeric($mv['at'] ?? null) ? min($now, max(1.0, f2((float)$mv['at']))) : $now) : 0;
+            if ($claim && $claim < $s['point'] && (!$s['auto'] || $claim < $s['auto'])) { $s['mult'] = $claim; $s['over'] = $s['won'] = true; }
+            elseif ($s['auto'] && $s['auto'] <= $s['point'] && $now >= $s['auto']) { $s['mult'] = $s['auto']; $s['over'] = $s['won'] = true; }
+            elseif ($claim || $now >= $s['point']) $lose();
             break;
     }
     return 0;

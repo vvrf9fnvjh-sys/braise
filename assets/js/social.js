@@ -181,23 +181,40 @@ function introScreen(done) {
 
 /* ---------- Tournoi ---------- */
 const tourKey = () => `braise.tour.${App.me.id}`;
-async function tourPopup() {
+async function tourPopup(fresh) {
   try {
-    const { tour: t } = await api('tournament');
-    if (!App.me || !$('#modal').hidden) return false;
+    const t = fresh || (await api('tournament')).tour;
+    if (!App.me || (!fresh && !$('#modal').hidden)) return false;
+    App.tour = t; paintTour();
     const won = t.winner?.id === App.me.id;
     const state = t.winner
       ? `<div class="lr">${avatar(t.winner)}<b>${esc(t.winner.username)}<small>${won ? 'Vous gagnez !' : 'a remporté ce tournoi'}</small></b><em>${money(t.goal)}</em></div><p class="hint">Prochain tournoi dans ${tourLeft(t.in)}.</p>`
       : `<p>Soyez le premier à gagner <b>${money(t.goal)}</b> aux jeux : la somme est pour vous.</p>
-        <div class="mission"><div><b>Votre progression</b><span class="bar"><i style="width:${Math.max(0, Math.min(100, t.mine / t.goal * 100))}%"></i></span><small>${money(t.mine)} / ${money(t.goal)}</small></div></div>
+        ${t.joined ? `<div class="mission"><div><b>Votre compteur</b><span class="bar"><i style="width:${Math.max(0, Math.min(100, t.mine / t.goal * 100))}%"></i></span><small>${money(t.mine)} / ${money(t.goal)}</small></div></div>`
+          : '<p class="tr-how">Votre compteur part de 0 quand vous participez. Il monte avec vos gains et baisse avec vos pertes.</p><button class="btn go" data-join>Participer au tournoi</button>'}
         ${t.top.map((u, i) => `<div class="lr"><span class="pos p${i + 1}">${i + 1}</span>${avatar(u)}<b>${esc(u.username)}</b><em>${money(u.score)}</em></div>`).join('')}
-        <p class="hint">Fin dans ${tourLeft(t.in)}. Un tournoi tous les ${t.every} jours. Seuls les gains aux jeux comptent, pertes déduites.</p>`;
-    const m = modal(`<div class="pcard tour">${icon('trophy', 'cup')}<h3>Tournoi ${money(t.goal)}</h3>${state}<button class="btn go" data-shut>Fermer</button></div>`);
+        <p class="hint">Participants : ${t.players}</p><p class="hint">Fin dans ${tourLeft(t.in)}. Un tournoi tous les ${t.every} jours.</p>`;
+    const m = modal(`<div class="pcard tour">${icon('trophy', 'cup')}<h3>Tournoi ${money(t.goal)}</h3>${state}<button class="btn ${t.joined || t.winner ? 'go' : 'ghost'}" data-shut>${t.joined || t.winner ? 'Fermer' : 'Plus tard'}</button></div>`);
     $('[data-shut]', m).onclick = closeModal;
+    const j = $('[data-join]', m);
+    if (j) j.onclick = async () => { j.disabled = true; try { const r = await api('tour_join'); Sound.win(); await tourPopup(r.tour); burst($('#modal .cup'), 50); } catch (e) { oops(e); j.disabled = false; } };
     if (won) { Sound.win(); burst($('.cup', m), 70); }
     return true;
   } catch { return false; }
 }
+/* Compteur du tournoi, visible en haut des jeux tant qu'on participe. */
+const TOUR_PAGES = ['', 'jeux', 'jeu', 'direct', 'table', 'course', 'braquage', 'grattage'];
+function tourBar(name, view) { if (TOUR_PAGES.includes(name)) { view.append(h('<button class="tr-bar" data-tour hidden></button>')); paintTour(); } }
+function paintTour() {
+  const t = App.tour, el = $('.tr-bar'), home = $('[data-tour] small.tr-home'); if (!t) return;
+  if (home) home.textContent = t.over ? 'Terminé' : t.joined ? 'Vous participez' : 'Participer';
+  if (!el) return; el.hidden = !t.joined || t.over; if (el.hidden) return;
+  if (!el.firstChild) el.innerHTML = `${icon('trophy')}<b></b><span class="bar"><i></i></span><small></small>`;
+  const b = $('b', el), s = (t.mine > 0 ? '+' : '') + money(t.mine);
+  if (b.textContent !== s) { b.textContent = s; b.className = t.mine > 0 ? 'w' : t.mine < 0 ? 'l' : ''; b.animate?.([{ transform: 'scale(1.18)' }, { transform: 'none' }], 300); }
+  $('i', el).style.width = Math.max(0, Math.min(100, t.mine / t.goal * 100)) + '%'; $('small', el).textContent = money(t.goal);
+}
+function tourScore(v) { if (App.tour) { App.tour.mine = v; paintTour(); } }
 const tourLeft = s => s >= 86400 ? `${Math.floor(s / 86400)} j ${Math.floor(s % 86400 / 3600)} h` : `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`;
 /* Une fois par ouverture du jeu, sur l'accueil, quand aucun autre pop-up n'est affiché. */
 async function maybeTourPopup() {
@@ -218,9 +235,11 @@ Object.assign(EN, {
   'Collectionnez': 'Collect', 'Créatures, armes, skins de cartes et objets de prestige, à garder ou à échanger.': 'Creatures, weapons, card skins and prestige items, to keep or trade.',
   'Remportez les tournois': 'Win tournaments', 'Soyez le premier à atteindre l’objectif pour empocher la somme.': 'Be the first to reach the target and take the money.',
   'Les Braises sont la monnaie du jeu : rien à payer, rien à gagner en vrai.': 'Braises are the in-game currency: nothing to pay, nothing real to win.', 'J’ai déjà un compte': 'I already have an account',
-  'Tournoi tous les 3 jours, avec un objectif tiré au sort entre 500 et 5 000 Braises : le premier à le gagner aux jeux remporte la même somme.': 'A tournament every 3 days, with a random target between 500 and 5,000 Braises: the first to win it at the games takes the same amount.',
+  'Tournoi tous les 3 jours, avec un objectif tiré au sort entre 500 et 5 000 Braises. Touchez Participer : votre compteur part de 0, et le premier à atteindre l’objectif remporte la même somme.': 'A tournament every 3 days, with a random target between 500 and 5,000 Braises. Tap Join: your counter starts at 0, and the first to reach the target wins the same amount.',
   'Tournoi': 'Tournament', 'Voir le tournoi': 'See the tournament', 'Vous gagnez !': 'You win!', 'a remporté ce tournoi': 'won this tournament',
   'Soyez le premier à gagner': 'Be the first to win', 'aux jeux : la somme est pour vous.': 'at the games: the amount is yours.', 'Votre progression': 'Your progress'
 });
 RULES.unshift([/^Tournoi (.+)$/, m => `${m[1]} tournament`], [/^Prochain tournoi dans (.+)\.$/, m => `Next tournament in ${m[1].replace(' j ', ' d ')}.`],
-  [/^Fin dans (.+)\. Un tournoi tous les (\d+) jours\. Seuls les gains aux jeux comptent, pertes déduites\.$/, m => `Ends in ${m[1].replace(' j ', ' d ')}. A tournament every ${m[2]} days. Only game winnings count, minus losses.`]);
+  [/^Fin dans (.+)\. Un tournoi tous les (\d+) jours\.$/, m => `Ends in ${m[1].replace(' j ', ' d ')}. A tournament every ${m[2]} days.`], [/^Participants : (\d+)$/, m => `Players: ${m[1]}`]);
+Object.assign(EN, { 'Votre compteur': 'Your counter', 'Participer au tournoi': 'Join the tournament', 'Participer': 'Join', 'Vous participez': 'You are in', 'Terminé': 'Finished', 'Plus tard': 'Later', 'Ce tournoi est déjà terminé': 'This tournament is already over',
+  'Votre compteur part de 0 quand vous participez. Il monte avec vos gains et baisse avec vos pertes.': 'Your counter starts at 0 when you join. It goes up with your wins and down with your losses.' });

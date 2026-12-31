@@ -1,0 +1,47 @@
+/* Décors des thèmes : chaque couche est un élément à part, animé par la carte graphique. */
+#scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg);pointer-events:none}
+.scn,#scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+#scene:after{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--bg) 26%,#0000)}
+html.scened{--bar:color-mix(in srgb,var(--bg2) 82%,#0000)}html.scened body{background:none}
+.scn-bob{animation:scn-bob 5s ease-in-out infinite alternate}@keyframes scn-bob{from{transform:translateY(-4px)}to{transform:translateY(7px)}}
+.scn-ship{animation:scn-ship 5s ease-in-out infinite alternate;transform-origin:50% 70%}@keyframes scn-ship{from{transform:translateY(-5px) rotate(-2.2deg)}to{transform:translateY(7px) rotate(2.2deg)}}
+.scn-glow{animation:scn-glow 3.6s ease-in-out infinite alternate}@keyframes scn-glow{from{opacity:.55}to{opacity:1}}
+.scn-sway{animation:scn-sway 6s ease-in-out infinite alternate}@keyframes scn-sway{from{transform:translateX(-7px)}to{transform:translateX(7px)}}
+.scn-tide{animation:scn-tide 5s ease-in-out infinite alternate}.scn-tide2{animation:scn-tide 4s ease-in-out infinite alternate-reverse}@keyframes scn-tide{from{transform:translate(-16px,0)}to{transform:translate(16px,6px)}}
+.scn-veil{animation:scn-veil 9s ease-in-out infinite alternate}.scn-veil2{animation:scn-veil 7s ease-in-out infinite alternate-reverse}@keyframes scn-veil{from{transform:translateX(-5%) scaleY(.92);opacity:.6}to{transform:translateX(5%) scaleY(1.1);opacity:1}}
+.scn-rays{animation:scn-glow 4s ease-in-out infinite alternate}
+/* L'interface laisse voir le décor */
+html.scened .box,html.scened .lr,html.scened .conv,html.scened .search,html.scened .sh-now{background:color-mix(in srgb,var(--bg2) 80%,#0000)}
+html.scened .box{border-color:color-mix(in srgb,var(--acc) 34%,#0000);box-shadow:0 10px 26px #0005,inset 0 1px 0 color-mix(in srgb,var(--acc2) 22%,#0000)}
+html.scened .game{box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 45%,#0000),0 14px 34px #0007;border-radius:18px;overflow:hidden}
+html.scened .panel{background:color-mix(in srgb,var(--bg3) 86%,#0000)}
+html.scened .game:not(.g-blackjack):not(.g-baccarat):not(.g-hilo):not(.g-videopoker) .board{background:linear-gradient(color-mix(in srgb,var(--bg) 40%,#0000),color-mix(in srgb,var(--bg) 72%,#0000))}
+html.scened .page>h2,html.scened .page>h3,html.scened .page>.hint,html.scened .ghead h2{text-shadow:0 1px 2px #000,0 0 12px #000a}html.scened .page>.hint,html.scened .page>.empty{color:#eef2fb}html.scened .hero .btn,html.scened .page .btn{text-shadow:none}
+html.scened .page>.pcard{padding:16px 12px;border-radius:18px;background:color-mix(in srgb,var(--bg2) 80%,#0000);border:1px solid color-mix(in srgb,var(--acc) 34%,#0000)}
+html.scened .page>.hint{padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--bg) 72%,#0000)}
+html.scened .page :is(h2,h3){text-shadow:0 1px 3px #000b}
+html.scened .btn.ghost{background:color-mix(in srgb,var(--bg2) 72%,#0000)}
+html.scened header{border-bottom-color:color-mix(in srgb,var(--acc) 45%,#0000)}html.scened nav.bottom{border-top-color:color-mix(in srgb,var(--acc) 45%,#0000)}
+html.scened .hero{background:none;overflow:hidden;box-shadow:0 14px 34px #0006,0 0 0 2px color-mix(in srgb,var(--acc2) 60%,#0000);text-shadow:0 2px 8px #000c}
+html.scened .hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--bg) 82%,#0000),#0000 62%)}html.scened .hero>*{position:relative;z-index:1}
+html.scened .hero .scn-crop{position:absolute;inset:0;z-index:-1}html.scened .hero .float .obj:not(.f2){display:none}html.scened .hero .float .f2{right:14px;bottom:14px;width:52px!important;height:52px!important}
+.scn-crop{position:absolute;inset:0;overflow:hidden}
+/* Boutique : aperçu en grand */
+.sh-scene{position:relative;width:100%;height:210px;border-radius:12px;overflow:hidden;box-shadow:0 8px 18px #0008,inset 0 0 0 1px #fff3;background:var(--tb,#121720)}
+.sh-mock{position:absolute;inset:auto 8px 8px;display:flex;align-items:center;gap:5px;padding:6px;border-radius:9px;background:color-mix(in srgb,var(--tb) 78%,#0000);border:1px solid color-mix(in srgb,var(--ta) 50%,#0000)}
+.sh-mock i{width:16px;height:16px;border-radius:5px;background:var(--ta2)}.sh-mock u{flex:1;height:6px;border-radius:4px;background:#ffffff55}.sh-mock b{width:38px;height:16px;border-radius:6px;background:linear-gradient(var(--ta2),var(--ta))}
+.sh-scene.plain{background:radial-gradient(90% 60% at 50% 0,#3a1d12,#0000),radial-gradient(80% 70% at 100% 70%,#1c2550,#0000),#121720}
+/* Essais */
+.sh-trial{position:fixed;left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:8px;max-width:560px;margin:auto;padding:9px 9px 9px 14px;border-radius:16px;background:var(--bg2);border:1px solid var(--acc);box-shadow:0 10px 30px #000b}
+.sh-trial p{flex:1;min-width:0;line-height:1.2}.sh-trial p b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sh-trial small{color:var(--mut)}.sh-trial .btn{width:auto;padding:10px 12px;font-size:13px;white-space:nowrap}
+.sh-demo{display:flex;flex-direction:column;align-items:center;gap:12px}.sh-demo .btn{width:100%}.sh-demo .rwood{width:min(100%,280px)}.sh-last{display:flex;gap:6px;min-height:30px}.sh-last i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 13px Outfit,system-ui;color:#fff;box-shadow:inset 0 0 0 1px #fff5}.sh-last .r{background:var(--wr)}.sh-last .b{background:var(--wb)}.sh-last .g{background:var(--wg)}
+/* Tournoi : compteur personnel */
+.tr-bar{display:flex;align-items:center;gap:8px;width:100%;max-width:1150px;margin:0 auto 10px;padding:8px 12px;border-radius:12px;background:linear-gradient(90deg,#5a3a0c,#2f1a07);border:1px solid #ffcf4d66;color:#ffe9b0;font-size:13px}.tr-bar .ic{color:#ffcf4d;font-size:17px}.tr-bar b{font-variant-numeric:tabular-nums;white-space:nowrap}.tr-bar .bar{flex:1;height:7px;border-radius:5px;background:#0006;overflow:hidden}.tr-bar .bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#ffb12e,#ffe48a);transition:width .5s}.tr-bar small{white-space:nowrap}
+.tr-how{padding:10px 12px;border-radius:12px;background:#ffcf4d18;font-size:14px}
+.crinfo{min-height:22px;margin:4px 0 0;text-align:center;color:var(--mut)}[data-now]{touch-action:manipulation;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none}
+@media(prefers-reduced-motion:reduce){.scn{animation:none!important}}
+@media(min-width:861px){.sh-trial{bottom:20px;left:230px}}
+html.scened .page .empty:not(td),html.scened .page>p:not(.hint){padding:12px;border-radius:12px;background:color-mix(in srgb,var(--bg) 72%,#0000);color:#eef2fb}
+html.scened .page>h2,html.scened .ghead h2,html.scened .page>h3{width:max-content;max-width:100%;padding:3px 10px;border-radius:9px;background:color-mix(in srgb,var(--bg) 62%,#0000)}html.scened .ghead h2{flex:0 1 auto;margin-right:auto}
+body:has(.sh-trial) main{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
+html.scened .mt:not(.gem):not(.bomb):not(.boom),html.scened .panel .betrow button,html.scened .panel .btn:not(.go):not(.cash):not(.ghost){background:linear-gradient(color-mix(in srgb,var(--line) 82%,#fff),var(--line))}

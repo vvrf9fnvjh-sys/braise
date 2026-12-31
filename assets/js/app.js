@@ -12,7 +12,7 @@ const App = {
     const t0 = performance.now();
     (function f(t) { const k = Math.min(1, (t - t0) / 450); el.textContent = money(from + (to - from) * k).slice(0, -2); if (k < 1 && App.shownBalance === to) requestAnimationFrame(f); else el.textContent = money(App.shownBalance).slice(0, -2); })(t0);
   },
-  setMe(me) { this.me = me; this.serverBalance = me.balance; applyTheme(me.theme); this.paintBalance(); this.paintChrome(); },
+  setMe(me) { this.me = me; this.serverBalance = me.balance; applyTheme(App.tryTheme || me.theme); if (!this.ctx) this.tour = me.tour; this.paintBalance(); this.paintChrome(); },
   paintChrome() {
     const d = this.me.daily;
     const b = $('#daily'); if (b) { b.classList.toggle('ready', !d.claimed); $('span', b).textContent = d.streak; }
@@ -163,12 +163,12 @@ function route() {
   if (LISTS.includes(App.at)) { scrolls[App.at] = window.scrollY; App.from = App.at; }
   leaveGame(); closeModal(); App.pending = 0; App.paintBalance();
   const [, name = '', arg = ''] = location.hash.split('/');
-  const view = $('#view'); view.innerHTML = ''; const page = h('<div class="page"></div>'); view.append(page);
+  const view = $('#view'); view.innerHTML = ''; const page = h('<div class="page"></div>'); tourBar(name, view); view.append(page);
   $$('aside a, nav.bottom a').forEach(a => a.classList.toggle('on', a.dataset.r === (name === 'jeu' ? 'jeux' : ['duels', 'duel', 'tirage', 'caisses', 'coffres', 'boosters', 'prestige', 'encheres', 'argent', 'collection', 'grattage', 'amis', 'echanges', 'direct', 'table', 'course', 'braquage', 'invite', 'boutique', 'style'].includes(name) ? 'club' : ['personnage', 'bloques'].includes(name) ? 'profil' : name)));
   if (name === 'style' && !['style', 'boutique', 'coffres'].includes(App.at)) App.styleBack = App.at === 'jeu' ? App.hash : `#/${App.at || ''}`;
   App.at = name; App.hash = location.hash;
   (PAGES[name] || PAGES[''])(page, arg);
-  App.paintChrome();
+  App.paintChrome(); paintTour();
   const y = LISTS.includes(name) ? scrolls[name] || 0 : 0;
   window.scrollTo(0, y);
   // la liste des paris arrive après coup : on recale une fois qu'elle est là
@@ -192,6 +192,7 @@ async function poll() {
     }
   }
   if (!App.pending && !App.ctx && typeof r.balance === 'number' && r.balance !== App.serverBalance) App.setBalance(r.balance);
+  if (!App.ctx) { App.tour = r.tour; paintTour(); }
   tourWin(r.tourWon);
   if (r.gift && !App.giftShown && !App.ctx && $('#modal').hidden) giftPopup();
   const changed = r.new.length > 0 || r.unread !== App.unread;
@@ -255,8 +256,8 @@ function lobby(page, onlyGames) {
   if (!onlyGames) {
     const fav = picked('fav'), recent = picked('recent');
     page.innerHTML = `${refillBox()}<section class="hero"><div><h1>Salut ${esc(App.me.username)}</h1><p>${GAMES.length} jeux. Grimpez au classement mondial.</p>
-        <a class="btn go" href="#/${d.claimed ? 'classement' : 'bonus'}">${d.claimed ? 'Voir le classement' : 'Récupérer ' + money(d.amount)}</a></div><div class="float">${obj('diamant', 'f1')}${obj('pile', 'f2')}${obj('rubis', 'f3')}${obj('fusee', 'f4')}</div></section>
-      <div class="duo"><a class="hall bj home" href="#/direct"><span class="fanned">${cardHTML(0, 'mini')}${cardHTML(23, 'mini')}</span><b>Tables en direct</b><small>Blackjack et poker à 4</small></a><button class="hall home cup" data-tour>${icon('trophy')}<b>Tournoi</b><small>Voir le tournoi</small></button></div>${App.me.hasCode ? '' : `<section class="box"><h3>Protégez votre compte</h3><p class="hint">Créez un code de secours pour ne jamais perdre votre compte.</p><a class="btn go" href="#/profil">Créer mon code</a></section>`}<section class="box missions"></section>${row('Mes favoris', fav)}${row('Joués récemment', recent)}${recent.length ? '' : row('Pour commencer', ['dice', 'mines', 'plinko', 'blackjack', 'roulette', 'crash'].map(i => GAME[i]))}
+        <a class="btn go" href="#/${d.claimed ? 'classement' : 'bonus'}">${d.claimed ? 'Voir le classement' : 'Récupérer ' + money(d.amount)}</a></div>${SCENE.has(App.tryTheme || App.me.theme) ? SCENE.hero(App.tryTheme || App.me.theme) : ''}<div class="float">${obj('diamant', 'f1')}${obj('pile', 'f2')}${obj('rubis', 'f3')}${obj('fusee', 'f4')}</div></section>
+      <div class="duo"><a class="hall bj home" href="#/direct"><span class="fanned">${cardHTML(0, 'mini')}${cardHTML(23, 'mini')}</span><b>Tables en direct</b><small>Blackjack et poker à 4</small></a><button class="hall home cup" data-tour>${icon('trophy')}<b>Tournoi</b><small class="tr-home">Voir le tournoi</small></button></div>${App.me.hasCode ? '' : `<section class="box"><h3>Protégez votre compte</h3><p class="hint">Créez un code de secours pour ne jamais perdre votre compte.</p><a class="btn go" href="#/profil">Créer mon code</a></section>`}<section class="box missions"></section>${row('Mes favoris', fav)}${row('Joués récemment', recent)}${recent.length ? '' : row('Pour commencer', ['dice', 'mines', 'plinko', 'blackjack', 'roulette', 'crash'].map(i => GAME[i]))}
       <a class="btn ghost" href="#/jeux">Tous les jeux</a><h3>Le club</h3>${clubGrid()}<h3>Gros gains</h3><section class="feed"></section>`;
     bindFav(page); bindRefill(page); missionsCard($('.missions', page)); feed($('.feed', page), 'week');
     setTimeout(maybeTourPopup, 0);
@@ -477,7 +478,7 @@ const PAGES = {
     page.innerHTML = `<h2>Ceci est un jeu fictif</h2><div class="box"><p>Braise est un jeu de divertissement. On y joue en <b>Braises</b> : elles ne s’achètent pas, ne se retirent pas et ne valent rien hors du jeu.</p>
       <p>Aux jeux d’argent réels, la maison a toujours l’avantage : plus on joue, plus on perd en moyenne. Une série gagnante ici ne dit rien sur ce qui se passerait ailleurs.</p>
       <p>Si le jeu d’argent devient un problème pour vous ou un proche : <b>Joueurs Info Service, 09 74 75 13 13</b> (appel non surtaxé), ou joueurs-info-service.fr.</p></div>
-      <div class="box"><h3>Comment ça marche</h3><p>Solde de départ : 100 Braises. Mise de 0,10 à 10 000 Braises. Gain par pari plafonné à 1 000 000 Braises. Bonus quotidien de 50 Braises, 200 Braises tous les 7 jours d’affilée et 1 000 Braises tous les 30. Cadeau de 200 Braises tous les deux jours, à partir du surlendemain de l’inscription. Trois missions par jour. Quand vous n’avez plus rien, une recharge de 10 Braises est possible une fois par heure. Le classement hebdomadaire repart à zéro chaque lundi.</p><p>Tournoi tous les 3 jours, avec un objectif tiré au sort entre 500 et 5 000 Braises : le premier à le gagner aux jeux remporte la même somme.</p></div>`;
+      <div class="box"><h3>Comment ça marche</h3><p>Solde de départ : 100 Braises. Mise de 0,10 à 10 000 Braises. Gain par pari plafonné à 1 000 000 Braises. Bonus quotidien de 50 Braises, 200 Braises tous les 7 jours d’affilée et 1 000 Braises tous les 30. Cadeau de 200 Braises tous les deux jours, à partir du surlendemain de l’inscription. Trois missions par jour. Quand vous n’avez plus rien, une recharge de 10 Braises est possible une fois par heure. Le classement hebdomadaire repart à zéro chaque lundi.</p><p>Tournoi tous les 3 jours, avec un objectif tiré au sort entre 500 et 5 000 Braises. Touchez Participer : votre compteur part de 0, et le premier à atteindre l’objectif remporte la même somme.</p></div>`;
   }
 };
 function listPage(page, title, key, empty) {

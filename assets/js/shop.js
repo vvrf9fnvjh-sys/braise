@@ -30,9 +30,30 @@ function applyTheme(ref) {
   const root = document.documentElement, t = App.catalog?.themes?.[ref];
   const v = t && { '--bg': t.bg, '--bg2': t.bg2, '--bg3': t.bg3, '--line': t.line, '--acc': t.acc, '--acc2': t.acc2, '--g1': t.g1, '--g2': t.g2, '--bar': t.bg2 + 'eb', '--bx1': t.bg3, '--bx2': t.bg2, '--go1': t.acc2, '--go2': t.acc, '--go3': `color-mix(in srgb,${t.acc} 58%,#000)`, '--deep': t.bg };
   for (const k of ['--bg', '--bg2', '--bg3', '--line', '--acc', '--acc2', '--g1', '--g2', '--bar', '--bx1', '--bx2', '--go1', '--go2', '--go3', '--deep']) v ? root.style.setProperty(k, v[k]) : root.style.removeProperty(k);
+  SCENE.show(t ? ref : '');
   $('meta[name=theme-color]')?.setAttribute('content', t ? t.bg : '#121720');
 }
-const themePreview = ref => { const t = themeOf(ref); return `<div class="sh-screen" style="background:radial-gradient(90% 60% at 50% 0,${t.g1},#0000),radial-gradient(80% 70% at 100% 70%,${t.g2},#0000),${t.bg}"><i style="background:${t.bg2}"><u style="background:${t.acc}"></u></i><b style="background:linear-gradient(120deg,${t.acc2},${t.acc})"></b><s style="background:${t.bg3}"></s><s style="background:${t.bg3}"></s><em style="background:linear-gradient(${t.acc2},${t.acc})"></em></div>`; };
+const themePreview = ref => { const t = themeOf(ref); return `<div class="sh-scene ${ref ? '' : 'plain'}" style="--tb:${t.bg};--ta:${t.acc};--ta2:${t.acc2}">${SCENE.has(ref) ? SCENE.crop(ref) : ''}<div class="sh-mock"><i></i><u></u><b></b></div></div>`; };
+/* Essai d'un thème dans tout le jeu pendant trois minutes. */
+let trialTimer = 0;
+function tryTheme(ref) {
+  clearTimeout(trialTimer); $('.sh-trial')?.remove(); App.tryTheme = ref || ''; applyTheme(App.tryTheme || App.me?.theme);
+  if (!ref) return;
+  const t = themeOf(ref), bar = h(`<div class="sh-trial"><p><small>Essai de 3 minutes</small><b>${t.name}</b></p><button class="btn ghost" data-stop>Arrêter</button><button class="btn go" data-buy>${money(t.price / 100)}</button></div>`);
+  $('#app').append(bar); trialTimer = setTimeout(() => { tryTheme(''); toast('Essai terminé', 'ok'); App.shopDraw?.(); }, 180000);
+  $('[data-stop]', bar).onclick = () => { Sound.click(); tryTheme(''); App.shopDraw?.(); };
+  $('[data-buy]', bar).onclick = async e => { e.target.disabled = true; try { const r = await api('shop_buy', { kind: 'theme', ref }); tryTheme(''); Sound.win(); toast('Acheté et équipé', 'ok'); App.setMe(r.me); App.shopLoad?.(); } catch (err) { oops(err); e.target.disabled = false; } };
+}
+/* Essai d'une roulette : on lance la bille autant qu'on veut, sans mise. */
+function tryWheel(ref, onBuy) {
+  const d = wheelOf(ref), s = { turn: 0, ball: 0 };
+  const m = modal(`<div class="pcard sh-demo" style="${wheelVars(ref)}"><h3>${d.name}</h3><p class="hint">Essai gratuit, sans mise.</p>${wheelStage(ref)}<div class="sh-last"></div><button class="btn go" data-roll>Lancer la bille</button>${onBuy ? `<button class="btn" data-buy>Acheter ${money(d.price / 100)}</button>` : ''}</div>`), go = $('[data-roll]', m);
+  const roll = async () => {
+    go.disabled = true; const n = Math.floor(Math.random() * 37); await rollWheel(m, s, n); if (!go.isConnected) return;
+    const l = $('.sh-last', m); l.prepend(h(`<i class="${n === 0 ? 'g' : WHEEL_RED.includes(n) ? 'r' : 'b'}">${n}</i>`)); if (l.children.length > 7) l.lastChild.remove(); go.disabled = false;
+  };
+  go.onclick = roll; if (onBuy) $('[data-buy]', m).onclick = () => { closeModal(); onBuy(); }; roll();
+}
 
 /* ---------- Le pirate ---------- */
 const PIRATE = `<svg class="sh-pirate" viewBox="0 0 360 230" aria-hidden="true">
@@ -62,14 +83,14 @@ const shTabs = (list, tab) => `<div class="seg sh-tabs">${list.map(([k, t]) => `
 
 Object.assign(PAGES, {
   boutique(page, arg) {
-    let tab = arg === 'themes' ? 'theme' : 'wheel', own = null, trying = '';
+    let tab = arg === 'themes' ? 'theme' : 'wheel', own = null;
     page.innerHTML = `${head('La boutique du pirate')}<div class="sh-stand">${PIRATE}<p class="sh-say">${PIRATE_LINES[Math.floor(Math.random() * PIRATE_LINES.length)]}</p></div><div class="sh-body2"></div>`;
     const draw = () => {
       const list = App.catalog[tab + 's'];
       $('.sh-body2', page).innerHTML = shTabs([['wheel', 'Roulettes'], ['theme', 'Thèmes']], tab) + `<div class="sh-grid">${Object.entries(list).map(([ref, d]) => {
         const has = own.has(tab + ref), on = App.me[tab] === ref;
         return `<div class="sh-item" style="--r:${RCOL[d.rarity]}">${ware(tab, ref).art}<b>${d.name}</b>${rtag(d.rarity)}${has ? '' : `<strong>${money(d.price / 100)}</strong>`}
-          ${tab === 'theme' && !has ? `<button class="btn ghost" data-try="${ref}">${trying === ref ? 'Arrêter l’essai' : 'Essayer'}</button>` : ''}<button class="btn ${has ? '' : 'go'}" ${has ? `data-wear="${on ? '' : ref}"` : `data-get="${ref}"`}>${on ? 'Équipé (retirer)' : has ? 'Équiper' : 'Acheter'}</button></div>`;
+          ${has ? '' : `<button class="btn ghost" data-try="${ref}">${App.tryTheme === ref ? 'Arrêter l’essai' : 'Essayer'}</button>`}<button class="btn ${has ? '' : 'go'}" ${has ? `data-wear="${on ? '' : ref}"` : `data-get="${ref}"`}>${on ? 'Équipé (retirer)' : has ? 'Équiper' : 'Acheter'}</button></div>`;
       }).join('')}</div><a class="btn ghost" href="#/coffres">Skins de cartes : voir les coffres</a>`;
     };
     const load = async () => { try { const r = await api('inventory'); own = new Set(r.items.map(i => i.kind + i.ref)); if (page.isConnected) draw(); } catch (e) { oops(e); } };
@@ -77,17 +98,20 @@ Object.assign(PAGES, {
     page.onclick = async e => {
       const t = e.target.closest('[data-shtab]'), g = e.target.closest('[data-get]'), w = e.target.closest('[data-wear]'), y = e.target.closest('[data-try]');
       if (t) { tab = t.dataset.shtab; Sound.click(); draw(); }
-      else if (y) { trying = trying === y.dataset.try ? '' : y.dataset.try; applyTheme(trying || App.me.theme); Sound.click(); draw(); }
+      else if (y) {
+        const ref = y.dataset.try; Sound.click();
+        if (tab === 'theme') { tryTheme(App.tryTheme === ref ? '' : ref); draw(); } else tryWheel(ref, () => $(`[data-get="${ref}"]`, page)?.click());
+      }
       else if (g || w) {
         const b = g || w; b.disabled = true;
         try {
-          const r = await api(g ? 'shop_buy' : 'wear', { kind: tab, ref: g ? g.dataset.get : w.dataset.wear }); trying = '';
+          const r = await api(g ? 'shop_buy' : 'wear', { kind: tab, ref: g ? g.dataset.get : w.dataset.wear }); if (tab === 'theme') tryTheme('');
           if (g) { burst(b, 50); Sound.win(); own.add(tab + g.dataset.get); say('Affaire conclue ! Il est déjà équipé.'); toast('Acheté et équipé', 'ok'); } else Sound.click();
           App.setMe(r.me); draw();
         } catch (err) { b.disabled = false; if (g) say('Reviens quand ta bourse sera plus lourde !'); oops(err); }
       }
     };
-    App.onLeave = () => { if (trying) applyTheme(App.me?.theme); };
+    App.shopDraw = () => { if (own && page.isConnected) draw(); }; App.shopLoad = () => { if (page.isConnected) load(); };
     load();
   },
 
@@ -145,8 +169,9 @@ async function chest3D(stage, kind, color) {
   await sleep(1150);
 }
 
+RULES.unshift([/^Acheter ([\d.,\s]+\ue0b5)$/, m => `Buy ${m[1]}`]);
 Object.assign(EN, {
-  'Personnaliser': 'Customise', 'La boutique du pirate': 'The pirate’s shop', 'Boutique du pirate': 'Pirate’s shop', 'Roulettes et thèmes': 'Wheels and themes', 'Roulettes': 'Wheels', 'Thèmes': 'Themes', 'Thème': 'Theme', 'Cartes ': 'Cards', 'Roulette, cartes et thème': 'Wheel, cards and theme', 'Coffres de cartes': 'Card chests', 'Offert': 'Free', 'À vous': 'Yours', 'Équipé': 'Equipped', 'Essayer': 'Try', 'Arrêter l’essai': 'Stop trying',
+  'Personnaliser': 'Customise', 'La boutique du pirate': 'The pirate’s shop', 'Boutique du pirate': 'Pirate’s shop', 'Roulettes et thèmes': 'Wheels and themes', 'Roulettes': 'Wheels', 'Thèmes': 'Themes', 'Thème': 'Theme', 'Cartes ': 'Cards', 'Roulette, cartes et thème': 'Wheel, cards and theme', 'Coffres de cartes': 'Card chests', 'Offert': 'Free', 'À vous': 'Yours', 'Équipé': 'Equipped', 'Essayer': 'Try', 'Arrêter l’essai': 'Stop trying', 'Arrêter': 'Stop', 'Essai de 3 minutes': '3-minute trial', 'Essai terminé': 'Trial over', 'Essai gratuit, sans mise.': 'Free try, no bet.',
   'Skins de cartes : voir les coffres': 'Card skins: see the chests', 'Ouvrir des coffres de cartes': 'Open card chests', 'Voir la boutique du pirate': 'Visit the pirate’s shop', 'Vous n’avez que le modèle de base pour l’instant.': 'You only have the basic one for now.', 'Touchez pour ouvrir': 'Tap to open', 'Ouvrir le coffre': 'Open the chest',
   'Acheté et équipé': 'Bought and equipped', 'Affaire conclue ! Il est déjà équipé.': 'Deal! It is already equipped.', 'Reviens quand ta bourse sera plus lourde !': 'Come back when your purse is heavier!', 'Vous n’avez pas cet article': 'You do not own this item', 'Changer le skin de la roulette': 'Change the wheel skin', 'Changer mes cartes': 'Change my cards', 'Changer l’apparence': 'Change the look',
   'Ohé, moussaillon ! Regarde mes merveilles.': 'Ahoy, matey! Look at my treasures.', 'Tout vient de mes voyages. Ou presque.': 'All from my travels. Well, almost.', 'Une belle roulette attire la chance, dit-on.': 'A fine wheel brings luck, they say.', 'Mon perroquet adore cette couleur.': 'My parrot loves that colour.', 'Pas de crédit chez les pirates !': 'No credit with pirates!',
